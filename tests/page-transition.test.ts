@@ -21,6 +21,7 @@ describe("public visual page transitions", () => {
       "/about",
       "/tracks",
       "/events",
+      "/competitions",
       "/store",
       "/community/person",
       "/events/workshop",

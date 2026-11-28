@@ -7,6 +7,7 @@ export function isPublicTransitionPath(pathname: string): boolean {
       "/about",
       "/tracks",
       "/events",
+      "/competitions",
       "/store",
       "/community",
       "/sponsors",
@@ -135,6 +136,7 @@ const EXTRA_LABELS: Record<string, { label: string; arabic: string }> = {
   "/community": { label: "Community", arabic: "المجتمع" },
   "/tracks": { label: "Tracks", arabic: "المسارات" },
   "/events": { label: "Events", arabic: "الفعاليات" },
+  "/competitions": { label: "Compete", arabic: "المسابقات" },
   "/store": { label: "Store", arabic: "المتجر" },
   "/sponsors": { label: "Partners", arabic: "الشركاء" },
 };

@@ -387,6 +387,7 @@ TypeScript, focused ESLint, production build and 63/63 pure tests passed. Indepe
 
 ## أقسام وصور وأحداث — 1 ديسمبر2026، 14:12
 - [x] تغيير sidebar إلى workspace navigation متناسقة مع public pages، وفصل OC events+hackathons وHR Store+Tracks وPR Partners على الخادم وكل API لا في UI فقط؛ Owner يدير الجميع ويعيّن القسم للحسابات.
+- [x] استعادة sidebar حديثة واحترافية (studio-chrome) على /admin و/admin/team: بطاقة workspace بالقسم والدور، أيقونات وأعداد حية ومؤشر active، Accounts/View site/حالة الوصول/تسجيل الخروج، شريط علوي رفيع، ودرج منزلق مع backdrop وحبس التركيز وEscape على ≤820px؛ تحقق 1440/390 وfocus trap والتنقل والبناء.
 - [x] أقرب حدث أول Events مع countdown وحالة near/live صادقة وخيار التسجيل المتاح/المغلق من dashboard.
 - [x] بطاقات أوسع للـsupervisor/head/vicehead/leader وصور متراكبة، وpopup الاسم والجملة والروابط المتاحة (portfolio/GitHub/LinkedIn/Instagram وغيرها)، متاحة للجوال والكيبورد.
 - [x] صور الشيت المحدد تُضغط داخل كود المشروع إلىWebP خفيف وتظهرfrontend مباشرة مع إدارة بيانات/صورة كل شخص منCMS؛ لا صورMB ولا نشر contactPII.

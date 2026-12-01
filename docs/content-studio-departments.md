@@ -4,7 +4,7 @@
 
 Owner retains all content and account-management permissions. Editor can save drafts, while Publisher can publish, unpublish and archive within the assigned department. OC has events/hackathons only (`event`); HR has learning tracks and the Store page only (`track`, `page/store`); PR has partners only (`sponsor`). People, boards, other pages and announcements remain Owner-only. Non-owner accounts without an assigned department fail closed. Changing department/access/role revokes active sessions. These rules apply in the server API and scoped SQL, not only navigation.
 
-The sidebar has been removed in favor of a dark-glass masthead and scrollable workspace tabs matching the public-site identity. Owner assigns department independently from editorial level under `/admin/team`.
+The dashboard uses a dark-glass sidebar (`studio-chrome.tsx`) shared by `/admin` and `/admin/team`: brand mark, a workspace card showing the assigned department and editorial level, icon navigation limited to the scoped areas with live record counts and an active indicator, plus Accounts (Owner), View public site, access status and Sign out. A slim top bar carries the breadcrumb and session controls. Below 820px the sidebar becomes an off-canvas drawer opened from a sticky mobile bar, with backdrop, focus handling, body scroll lock and Escape-to-close. Owner assigns department independently from editorial level under `/admin/team`.
 
 ## Event presentation
 
@@ -40,7 +40,7 @@ Vercel has a **Secret** `CONTENT_DATABASE_URL` override scoped only to Preview b
 
 The local isolated HTTP integration run passed 54 assertions, including an exact 4 MiB input compressed before persistence, real WebP-only DB bytes under 250 KiB, scoped draft media, anonymous published media, unpublish access revocation and session revocation on department change. Fixture users, entries, sessions and media are removed in finally cleanup. A production build and Vercel deployment are separate evidence, not implied by local tests.
 
-A focused navigation regression check authenticated the real Owner with the unchanged private selected password, confirmed no sidebar and no document overflow at 1440px/390px, then opened an unsaved Event editor and confirmed focus containment. No content was saved. Owner sign-out returned 200, and no client errors were reported.
+A focused navigation regression check authenticated the real Owner with the unchanged private selected password, confirmed the sidebar renders its eight scoped items with no document overflow at 1440px/390px, switched sections from the sidebar, opened and closed the mobile drawer (focus moved in, Escape returned focus to the menu button, selecting a section closed it), verified `/admin/team` shares the same chrome, then opened an unsaved Event editor and confirmed focus containment. No content was saved. Owner sign-out returned 200, and no client errors were reported.
 
 Expanded isolated HTTP verification passed **73 checks**, adding PR sponsor allow/other-resource deny coverage, OC cross-kind denial, HR non-Store page denial, null-department fail-closed behavior, and raw external image POST/PATCH bypass rejection. The reusable script passes scoped ESLint and TypeScript. No fixture records remain after its final cleanup.
 

@@ -17,7 +17,6 @@ import {
   FilePlus2,
   LayoutDashboard,
   LoaderCircle,
-  LockKeyhole,
   MonitorPlay,
   Plus,
   RefreshCw,
@@ -40,7 +39,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import Image from "next/image";
 import { ContentLogin } from "./content-login";
 import type {
   ContentData,
@@ -50,6 +48,7 @@ import type {
 } from "../../../lib/site-content/types";
 import styles from "./admin-content.module.css";
 import { DashboardMotion } from "./admin-content-motion";
+import { StudioChrome, type StudioNavItem } from "./studio-chrome";
 import { useAdminDialogFocus } from "./use-admin-dialog-focus";
 
 type EntryView = ContentEntry & {
@@ -144,18 +143,20 @@ const KIND_META: Record<ContentKind, { label: string; plural: string; descriptio
   page: { label: "Page", plural: "Pages", description: "Selected editorial pages and home-page content blocks.", number: "07" },
 };
 
-const NAV: Array<{ key: SectionKey; label: string }> = [
-  { key: "overview", label: "Overview" },
-  { key: "member", label: "Team & Boards" },
-  { key: "track", label: "Tracks" },
-  { key: "event", label: "Events" },
-  { key: "competition", label: "Hackathons" },
-  { key: "sponsor", label: "Sponsors" },
-  { key: "announcement", label: "Announcements" },
-  { key: "page", label: "Pages" },
+type NavItem = { key: SectionKey; label: string; icon: ReactNode };
+
+const NAV: NavItem[] = [
+  { key: "overview", label: "Overview", icon: <LayoutDashboard size={15} /> },
+  { key: "member", label: "Team & Boards", icon: <UsersRound size={15} /> },
+  { key: "track", label: "Tracks", icon: <Sparkles size={15} /> },
+  { key: "event", label: "Events", icon: <Clock3 size={15} /> },
+  { key: "competition", label: "Hackathons", icon: <Archive size={15} /> },
+  { key: "sponsor", label: "Sponsors", icon: <ShieldCheck size={15} /> },
+  { key: "announcement", label: "Announcements", icon: <FilePlus2 size={15} /> },
+  { key: "page", label: "Pages", icon: <MonitorPlay size={15} /> },
 ];
 
-function visibleNavigation(identity: Identity | null): Array<{ key: SectionKey; label: string }> {
+function visibleNavigation(identity: Identity | null): NavItem[] {
   if (!identity) return [];
   if (identity.role === "owner") return NAV;
   if (identity.department === "oc") return NAV.filter((item) => item.key === "overview" || item.key === "event" || item.key === "competition");
@@ -371,14 +372,6 @@ async function fetchCollection(kind: ContentKind, offset: number, competition = 
     total: Number.isFinite(payload.total) ? Number(payload.total) : payload.entries.length,
     configured: payload.configured === true,
   };
-}
-
-function ContentMark() {
-  return (
-    <div className={styles.brandMark} aria-hidden="true">
-      <Image src="/logo.webp" alt="" width={38} height={38} priority />
-    </div>
-  );
 }
 
 function Overview({
@@ -1257,34 +1250,32 @@ export function AdminContentConsole() {
 
   const title = section === "overview" ? "Overview" : section === "member" ? "Team & Boards" : visibleNav.find((item) => item.key === section)?.label ?? "Content";
   const currentEntriesLabel = section === "member" ? KIND_META[teamKind].plural : section === "competition" ? "Hackathons & competitions" : section === "page" && identity?.department === "hr" ? "Store" : KIND_META[activeKind].plural;
+  const workspaceLabel = identity?.role === "owner" ? "Owner workspace" : identity?.department === "oc" ? "Organizing committee" : identity?.department === "hr" ? "Human resources" : identity?.department === "pr" ? "Public relations" : "Verifying access";
+  const roleLabel = identity ? identity.role.charAt(0).toUpperCase() + identity.role.slice(1) : "Verifying";
+  const countKind: Partial<Record<SectionKey, ContentKind>> = { member: "member", track: "track", event: "event", competition: "event", sponsor: "sponsor", announcement: "announcement", page: "page" };
+  const navItems: StudioNavItem[] = visibleNav.map((item) => {
+    const kind = countKind[item.key];
+    return {
+      key: item.key,
+      label: item.label,
+      icon: item.icon,
+      count: kind ? summary[kind] ?? "—" : undefined,
+      active: item.key === section,
+      onSelect: () => selectSection(item.key),
+    };
+  });
 
   return (
     <div className={`site-root ${styles.adminShell}`} data-admin-shell onKeyDown={handleKeyDown}>
       <DashboardMotion sectionKey={`${section}:${teamKind}`} listKey={`${activeKind}:${page}:${statusFilter}:${entries.length}`} editorOpen={selectedEntry !== undefined} />
-      <header className={styles.masthead}>
-        <div className={styles.brandBlock}>
-          <ContentMark />
-          <div className={styles.brandText}><strong>IT CLUB</strong><span>CONTENT STUDIO</span></div>
-        </div>
-        <div className={styles.workspacePill}><span>WORKSPACE</span><i>{identity?.department?.toUpperCase() ?? identity?.role.toUpperCase() ?? "VERIFYING"}</i></div>
-        <nav className={styles.workspaceNav} aria-label="Content workspace">
-          {visibleNav.map(({ key, label }) => {
-            const active = key === "member" ? section === "member" : key === section;
-            return <button type="button" key={key} onClick={() => selectSection(key)} className={`${styles.workspaceTab} ${active ? styles.navActive : ""}`} aria-current={active ? "page" : undefined}>
-              <span>{label}</span>{key === "member" && <span className={styles.navCount}>{summary.member ?? "—"}</span>}
-            </button>;
-          })}
-        </nav>
-        <div className={styles.mastheadTools}>
-          {canManageTeam && <a href="/admin/team" className={styles.mastheadLink}><LockKeyhole size={14} /> Accounts</a>}
-          <a href="/" className={styles.mastheadLink} target="_blank" rel="noreferrer">View site <ArrowUpRight size={13} /></a>
-          <span className={styles.secureSession}><span /> {identity?.role.toUpperCase() ?? "VERIFYING"}</span>
-          <button type="button" onClick={() => void signOut()} className={styles.signOutLink} aria-label="Sign out">Sign out <ArrowUpRight size={13} /></button>
-        </div>
-      </header>
-
-      <main className={styles.mainArea}>
-        <div className={styles.mainScroll}>
+      <StudioChrome
+        nav={navItems}
+        title={title}
+        workspace={workspaceLabel}
+        roleLabel={roleLabel}
+        canManageTeam={canManageTeam}
+        onSignOut={() => void signOut()}
+      >
           <div className={styles.pageHeading}>
             <div><span className={styles.pageEyebrow}>{section === "overview" ? "A PUBLIC SITE, MADE BY PEOPLE" : `${KIND_META[activeKind].number} / CONTENT MANAGEMENT`}</span><h1 data-dashboard-heading>{title}<span>.</span></h1><p>{section === "overview" ? "Manage the stories the world sees — and keep everything else safely in draft." : section === "member" ? "People, teams and the work they do together." : section === "competition" ? "Challenges, hackathons and competitions. Publish here to update the competition page." : KIND_META[activeKind].description}</p></div>
             {section !== "overview" && <button type="button" className={styles.buttonPrimary} onClick={() => { setSelectedEntry(null); setError(""); setNotice(""); }} disabled={!identity || configured !== true}><Plus size={16} /> New {section === "competition" ? "hackathon" : KIND_META[activeKind].label.toLowerCase()}</button>}
@@ -1335,8 +1326,7 @@ export function AdminContentConsole() {
             </section>
           </>}
           <footer className={styles.pageFooter}><span>IT CLUB · CONTENT STUDIO</span><span>PUBLIC CONTENT ONLY <i /> ACCESS VERIFIED</span></footer>
-        </div>
-      </main>
+      </StudioChrome>
 
       {selectedEntry !== undefined && <ContentEditor
         key={`${selectedEntry?.id ?? `new-${activeKind}`}-${editorReloadToken}`}

@@ -1,5 +1,5 @@
 import type { ContentEntry } from "../../../lib/site-content/types.ts";
-import { formatEventDate, publicEventTimeline, safeHref, safeImage, validSlug } from "./content-utils.ts";
+import { formatEventDate, publicEventPresentation, publicEventTimeline, safeHref, safeImage, validSlug } from "./content-utils.ts";
 import type { EditorialEvent } from "./editorial-types.ts";
 
 export type EditorialEventMode = "upcoming" | "archive" | "undated";
@@ -51,17 +51,19 @@ export function editorialEvents(entries: ContentEntry[], now = Date.now()): {
   const selected = timeline[eventMode].slice(0, 4);
   return {
     eventMode,
-    events: selected.map((event) => ({
-      id: event.id,
-      slug: event.slug,
-      title: event.data.title,
-      ...dateFields(event.data.date),
+	events: selected.map((event) => ({
+			...publicEventPresentation(event, now),
+			id: event.id,
+			slug: event.slug,
+			title: event.data.title,
+			...dateFields(Object.prototype.hasOwnProperty.call(event.data, "startsAt") ? event.data.startsAt : event.data.date),
       summary: event.data.summary?.trim() || undefined,
       time: event.data.time?.trim() || undefined,
       location: event.data.location?.trim() || undefined,
       category: event.data.category?.trim() || undefined,
       image: safeImage(event.data.image),
-      href: safeHref(event.data.href),
+			href: safeHref(event.data.href),
+			registrationStatus: event.data.registrationStatus,
     })),
   };
 }

@@ -4,11 +4,11 @@
 
 The new content dashboard uses Neon project `it-club`, project ID `dawn-cell-72156703`, database `itclub`. The two content migrations have been applied to that new database. Previously public boards, tracks and sponsors have been imported (6 boards, 6 tracks, 2 sponsors). Draft source members and events were not published. Recruitment Supabase authentication and student/interviewer data remain unchanged. No unidentified legacy database content was migrated.
 
-`CONTENT_DATABASE_URL` is server-only. It has no generic `DATABASE_URL` fallback. Remote PostgreSQL connections require validated TLS. Never place the connection string, R2 credentials or account passwords in a `NEXT_PUBLIC_*` variable or commit them to Git.
+`CONTENT_DATABASE_URL` is server-only. It has no generic `DATABASE_URL` fallback. Remote PostgreSQL connections require validated TLS. Never place the connection string or account passwords in a `NEXT_PUBLIC_*` variable or commit them to Git.
 
 ## Accounts and sessions
 
-The Owner account is `seif.tanjiro@gmail.com`. Its initial temporary password is delivered privately, outside the repository. A password change is mandatory before accessing content or account APIs. Temporary passwords expire after 24 hours.
+The Owner account is `seif.tanjiro@gmail.com`. The Owner's selected password was set and verified privately without storing it in source; no reset is needed. Collaborator temporary passwords expire after 24 hours and must be changed before accessing content or account APIs.
 
 `/admin/login` is independent from recruitment login. There is no public content signup. The Owner creates Editor and Publisher accounts from `/admin/team`; credentials are displayed once and shared manually. The owner can change roles, disable/enable accounts, and reset collaborator passwords. Owner accounts cannot be granted or altered through that UI.
 
@@ -36,7 +36,7 @@ When Neon is configured but unavailable, public reads fail visibly rather than r
 
 The functional content dashboard was merged through PR #4 by the owner. On 1 December 2026, Vercel project `it-club` was configured with server-only `CONTENT_DATABASE_URL` for production and Preview, `CONTENT_APP_BASE_URL=https://dev.itclub.one` for production, and separate Preview/production cookie modes. `CONTENT_TRUST_PROXY=false` retains conservative rate limiting. Existing recruitment variables were preserved. Production deployment `dpl_2tQvYea2NrQdnSiVEueo2WUxmk2w` from merged main commit `f9a982fbdcb47756f2d79cce76384d267c2770ad` reached READY; real Owner login and sign-out succeeded without changing its password. The subsequent visual redesign remains a separate branch for Preview review, not an automatic production merge. Database secrets exist only in protected deployment settings and ignored local configuration, not source control.
 
-Images can use existing approved local paths or manually supplied HTTPS URLs. Native uploads require `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and an HTTPS `R2_PUBLIC_BASE_URL`. The R2 adapter is implemented but no R2 service was activated or billed. Until configured it returns `R2_NOT_CONFIGURED`, not a fake upload success.
+New uploads use mandatory server-side FFmpeg processing before Neon persistence: maximum 4 MiB input and 250 KiB WebP output, with validation, bounded dimensions, timeouts and metadata removal. Only processed bytes reach `content_media`; no R2 credentials are needed. Content create/image-change rejects raw external image URLs, preventing upload bypass. Existing unchanged legacy references remain readable. Public media requires a currently published exact image reference; drafts require scoped staff authorization. See [department and media rollout](content-studio-departments.md) for scope rules, real portrait provenance, isolated Preview schema/import status and production rollout requirements.
 
 The old content-specific Supabase migration is archived in `docs/legacy/` and is not part of Supabase's executable migration discovery path. Do not apply it for the new content system.
 

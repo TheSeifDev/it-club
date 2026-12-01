@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server.js";
-import { getContentEntry, isMissingSiteContentSchema, isUniqueConstraintError, patchContent } from "../../../../../lib/site-content/repository.ts";
+import { canAccessContent } from "../../../../../lib/auth/content-access.ts";
+import { managedContentImageIssue } from "../../../../../lib/storage/managed-content-image.ts";
+import { ContentAccessDeniedError, getContentEntry, isMissingSiteContentSchema, isUniqueConstraintError, patchContent } from "../../../../../lib/site-content/repository.ts";
 import { isValidSlug, validateContentData, validatePublicationWindow, validatePublishReadiness } from "../../../../../lib/site-content/validation.ts";
 import type { ContentAction, ContentPatch } from "../../../../../lib/site-content/repository.ts";
 import type { ContentData } from "../../../../../lib/site-content/types.ts";
@@ -11,8 +13,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const ACTIONS = new Set<ContentAction>(["save", "publish", "archive", "unpublish", "restore"]);
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  const owner = await requireContentStaff(request, "draft", { mutation: true });
-  if (!owner.authorized) return owner.response;
+  const auth = await requireContentStaff(request, "draft", { mutation: true });
+  if (!auth.authorized) return auth.response;
   if (!hasServiceConfiguration()) return unavailableResponse();
   const { id } = await context.params;
   if (!UUID.test(id)) return jsonError(400, "Invalid content id.", "INVALID_ID");
@@ -49,13 +51,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if ("data" in body) patch.data = body.data as ContentData;
 
   try {
-    const current = await getContentEntry(id);
+    const current = await getContentEntry(id, auth.actor);
     if (!current) return jsonError(404, "Content entry was not found.", "NOT_FOUND");
     if (requestedAction === "restore" && current.status !== "archived") return jsonError(400, "Only archived entries can be restored to draft.", "INVALID_STATE");
     if (current.revision !== Number(body.revision)) return jsonError(409, "This content entry changed. Reload before saving.", "REVISION_CONFLICT", { revision: current.revision });
+    if (patch.slug !== undefined && !canAccessContent(auth.actor, current.kind, patch.slug)) return jsonError(403, "Content permission is required.", "FORBIDDEN");
     if ("data" in body) {
       const issues = validateContentData(current.kind, body.data);
       if (issues.length) return jsonError(400, "Content needs correction.", "INVALID_CONTENT", { issues });
+    }
+    if (patch.data?.image && patch.data.image !== current.data.image) {
+      const imageIssue = await managedContentImageIssue(patch.data.image, auth.actor);
+      if (imageIssue) return jsonError(400, imageIssue, "IMAGE_NOT_PROCESSED");
     }
 
     const mergedData = patch.data ?? current.data;
@@ -64,17 +71,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const windowErrors = validatePublicationWindow(mergedPublishAt, mergedUnpublishAt);
     if (windowErrors.length) return jsonError(400, "Publication window needs correction.", "INVALID_WINDOW", { issues: windowErrors });
     if (["publish", "archive", "unpublish"].includes(requestedAction)) {
-      if (owner.actor.role !== "owner" && owner.actor.role !== "publisher") return jsonError(403, "Publisher permission is required for this action.", "FORBIDDEN");
+      if (auth.actor.role !== "owner" && auth.actor.role !== "publisher") return jsonError(403, "Publisher permission is required for this action.", "FORBIDDEN");
     }
     if (requestedAction === "publish") {
       const issues = validatePublishReadiness(current.kind, mergedData);
       if (issues.length) return jsonError(400, "Entry is not ready to publish.", "PUBLISH_NOT_READY", { issues });
     }
 
-    const result = await patchContent(id, Number(body.revision), requestedAction, patch, owner.actor.user.id);
+    const result = await patchContent(id, Number(body.revision), requestedAction, patch, auth.actor.user.id, auth.actor);
     if (result.conflict) return jsonError(409, "This content entry changed. Reload before saving.", "REVISION_CONFLICT");
     return NextResponse.json({ ok: true, entry: result.entry }, { headers: NO_STORE_HEADERS });
   } catch (error) {
+    if (error instanceof ContentAccessDeniedError) return jsonError(403, "Content permission is required.", "FORBIDDEN");
     if (isUniqueConstraintError(error)) return jsonError(409, "An entry with this kind and slug already exists.", "DUPLICATE_SLUG");
     if (isMissingSiteContentSchema(error)) return unavailableResponse(error);
     return unavailableResponse(error);

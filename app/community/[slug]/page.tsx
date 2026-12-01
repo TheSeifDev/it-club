@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { publicAlumni, publicMembers, readPublicSiteContent, validSlug } from "@/src/components/site/content-utils";
-import { ProfileDetail, SiteFrame } from "@/src/components/site/SiteUI";
+import CommunityProfileDetail from "@/src/components/site/CommunityProfileDetail";
+import { SiteFrame } from "@/src/components/site/SiteUI";
 import { publicMetadata } from "@/src/components/site/content-utils";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -22,7 +23,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ s
   if (!entry) notFound();
   return (
     <SiteFrame>
-      <section className={siteUi("site-profile-page")}><div className={siteUi("site-container")}><ProfileDetail entry={entry} /><div className={siteUi("site-detail-back")}><Link className={siteUi("site-text-link")} href={entry.data.alumni ? "/alumni" : "/community"}>← {entry.data.alumni ? "All alumni" : "All teams"}</Link></div></div></section>
+      <section className={siteUi("site-profile-page")}><div className={siteUi("site-container")}><CommunityProfileDetail entry={entry} /><div className={siteUi("site-detail-back")}><Link className={siteUi("site-text-link")} href={entry.data.alumni ? "/alumni" : "/community"}>← {entry.data.alumni ? "All alumni" : "All teams"}</Link></div></div></section>
     </SiteFrame>
   );
 }

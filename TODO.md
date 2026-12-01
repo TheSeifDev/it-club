@@ -384,3 +384,11 @@ TypeScript, focused ESLint, production build and 63/63 pure tests passed. Indepe
 
 ### دليل تصحيح الهوية العامة
 تستخدم الواجهات .site-root وثيم public الفعلي، والشعار والـhero poster الموجودين؛ لا paper أبيض. Login الهاتف390px يعرض email عند405px وsubmit في أول شاشة، وdocument overflow0 للـLogin/Dashboard/Access. reduced-motion يحتفظ بالنموذج، وفتح المحرر لا يعيد mask عنوان workspace (inset0)، والكتابة محفوظة دون replay أو أخطاء client. الحسابات تستخدم glass22px ونص13px وشعار حقيقي. أغلقت المراجعة دورة Context في GSAP وتنسيق Access وإعادة المشهد عند فتح editor. TypeScript وscoped ESLint وproduction build و63/63 pure tests نجحت؛ جلسات وحسابات QA المؤقتة أزيلت، ولم يُحفظ أو يُنشر محتوى اختبار.
+
+## أقسام وصور وأحداث — 1 ديسمبر2026، 14:12
+- [x] تغيير sidebar إلى workspace navigation متناسقة مع public pages، وفصل OC events+hackathons وHR Store+Tracks وPR Partners على الخادم وكل API لا في UI فقط؛ Owner يدير الجميع ويعيّن القسم للحسابات.
+- [x] أقرب حدث أول Events مع countdown وحالة near/live صادقة وخيار التسجيل المتاح/المغلق من dashboard.
+- [x] بطاقات أوسع للـsupervisor/head/vicehead/leader وصور متراكبة، وpopup الاسم والجملة والروابط المتاحة (portfolio/GitHub/LinkedIn/Instagram وغيرها)، متاحة للجوال والكيبورد.
+- [x] صور الشيت المحدد تُضغط داخل كود المشروع إلىWebP خفيف وتظهرfrontend مباشرة مع إدارة بيانات/صورة كل شخص منCMS؛ لا صورMB ولا نشر contactPII.
+- [x] رفع صور OC/المحتوى يمرFFmpeg قبلNeon، max250KiB بصيغةWebP، ورفض الملفات التي لا تحقق الحد؛ معالجة وأمان وخياراتupload حقيقية دونR2غيرمهيأ.
+- [ ] حفظ وتصحيح الاختبارات والصلاحيات وPreview على فرع العمل دون دمج إنتاجي تلقائي.

@@ -9,6 +9,8 @@ export type ContentKind =
 
 export type ContentStatus = "draft" | "published" | "archived";
 
+export type EventRegistrationStatus = "open" | "closed" | "soon";
+
 export interface ContentData {
   title: string;
   subtitle?: string;
@@ -21,6 +23,10 @@ export interface ContentData {
   role?: string;
   date?: string;
   time?: string;
+  startsAt?: string;
+  endsAt?: string;
+  registrationStatus?: EventRegistrationStatus;
+  registrationUrl?: string;
   location?: string;
   email?: string;
   category?: string;

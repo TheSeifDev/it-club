@@ -1,12 +1,15 @@
 import { CONTENT_KINDS, type ContentData, type ContentKind } from "./types.ts";
 
 const DATA_KEYS = new Set([
-  "title", "subtitle", "summary", "body", "arabicTitle", "image", "href", "committee", "role", "date", "time", "location", "email", "category", "responsibilities", "tags", "links", "alumni",
+	"title", "subtitle", "summary", "body", "arabicTitle", "image", "href", "committee", "role", "date", "time", "startsAt", "endsAt", "registrationStatus", "registrationUrl", "location", "email", "category", "responsibilities", "tags", "links", "alumni",
 ]);
+
+const EVENT_ONLY_KEYS = new Set(["startsAt", "endsAt", "registrationStatus", "registrationUrl"]);
 const STRING_LIMITS: Partial<Record<keyof ContentData, number>> = {
-  title: 200, subtitle: 300, summary: 2_000, body: 50_000, arabicTitle: 200, image: 2_048, href: 2_048, committee: 160, role: 160, date: 100, time: 60, location: 240, email: 254, category: 160,
+	title: 200, subtitle: 300, summary: 2_000, body: 50_000, arabicTitle: 200, image: 2_048, href: 2_048, committee: 160, role: 160, date: 100, time: 60, startsAt: 40, endsAt: 40, registrationStatus: 10, registrationUrl: 2_048, location: 240, email: 254, category: 160,
 };
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const LEGACY_EVENT_DATE = /^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2}))$/;
 
 export function isContentKind(value: unknown): value is ContentKind {
   return typeof value === "string" && CONTENT_KINDS.includes(value as ContentKind);
@@ -17,7 +20,28 @@ export function isValidSlug(value: unknown): value is string {
 }
 
 export function isValidTimestamp(value: unknown): value is string | null {
-  return value === null || (typeof value === "string" && ISO_DATE_TIME.test(value) && Number.isFinite(Date.parse(value)));
+	if (value === null) return true;
+	if (typeof value !== "string" || !ISO_DATE_TIME.test(value) || !Number.isFinite(Date.parse(value))) return false;
+	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+	if (!match) return false;
+	const [, year, month, day, hour, minute, second] = match;
+	const calendar = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)));
+	return calendar.getUTCFullYear() === Number(year)
+		&& calendar.getUTCMonth() === Number(month) - 1
+		&& calendar.getUTCDate() === Number(day)
+		&& calendar.getUTCHours() === Number(hour)
+		&& calendar.getUTCMinutes() === Number(minute)
+		&& calendar.getUTCSeconds() === Number(second);
+}
+
+function isValidLegacyEventDate(value: unknown): value is string {
+	if (typeof value !== "string" || !LEGACY_EVENT_DATE.test(value)) return false;
+	if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		const [year, month, day] = value.split("-").map(Number);
+		const calendar = new Date(Date.UTC(year, month - 1, day));
+		return calendar.getUTCFullYear() === year && calendar.getUTCMonth() === month - 1 && calendar.getUTCDate() === day;
+	}
+	return isValidTimestamp(value);
 }
 
 export function isSafeContentUrl(value: string, kind: "image" | "href" | "link" = "href"): boolean {
@@ -59,7 +83,10 @@ function validateStringArray(value: unknown, name: string, maxItems: number, max
 export function validateContentData(kind: ContentKind, value: unknown): string[] {
   const errors: string[] = [];
   if (!isPlainRecord(value)) return ["data must be a JSON object."];
-  for (const key of Object.keys(value)) if (!DATA_KEYS.has(key)) errors.push(`data.${key} is not supported.`);
+	for (const key of Object.keys(value)) {
+		if (!DATA_KEYS.has(key)) errors.push(`data.${key} is not supported.`);
+		else if (EVENT_ONLY_KEYS.has(key) && kind !== "event") errors.push(`data.${key} is only supported for events.`);
+	}
   if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 200) errors.push("data.title is required and must be at most 200 characters.");
   for (const [key, limit] of Object.entries(STRING_LIMITS)) {
     if (!(key in value) || key === "title") continue;
@@ -68,7 +95,7 @@ export function validateContentData(kind: ContentKind, value: unknown): string[]
       errors.push(`data.${key} must be a string of at most ${limit} characters.`);
       continue;
     }
-    if ((key === "href" || key === "image") && !isSafeContentUrl(fieldValue, key)) errors.push(`data.${key} must be a safe HTTPS URL or same-site path.`);
+		if ((key === "href" || key === "image" || key === "registrationUrl") && !isSafeContentUrl(fieldValue, key === "registrationUrl" ? "link" : key)) errors.push(`data.${key} must be a safe HTTPS URL or same-site path.`);
   }
   if ("responsibilities" in value) validateStringArray(value.responsibilities, "data.responsibilities", 30, 500, errors);
   if ("tags" in value) validateStringArray(value.tags, "data.tags", 30, 80, errors);
@@ -83,8 +110,17 @@ export function validateContentData(kind: ContentKind, value: unknown): string[]
       if (typeof link.href !== "string" || !isSafeContentUrl(link.href, "link")) errors.push(`data.links[${index}].href must be a safe HTTPS URL or same-site path.`);
     });
   }
-  if ("alumni" in value && typeof value.alumni !== "boolean") errors.push("data.alumni must be a boolean.");
-  if ("email" in value && typeof value.email === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) errors.push("data.email must be a valid email address.");
+	if ("alumni" in value && typeof value.alumni !== "boolean") errors.push("data.alumni must be a boolean.");
+	if ("email" in value && typeof value.email === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) errors.push("data.email must be a valid email address.");
+	if (kind === "event") {
+		if ("startsAt" in value && !isValidTimestamp(value.startsAt)) errors.push("data.startsAt must be a strict ISO timestamp with an explicit timezone.");
+		if ("endsAt" in value && !isValidTimestamp(value.endsAt)) errors.push("data.endsAt must be a strict ISO timestamp with an explicit timezone.");
+		if (typeof value.startsAt === "string" && typeof value.endsAt === "string" && isValidTimestamp(value.startsAt) && isValidTimestamp(value.endsAt) && Date.parse(value.endsAt) <= Date.parse(value.startsAt)) {
+			errors.push("data.endsAt must be later than data.startsAt.");
+		}
+		if ("registrationStatus" in value && !["open", "closed", "soon"].includes(value.registrationStatus as string)) errors.push("data.registrationStatus must be open, closed, or soon.");
+		if (value.registrationStatus === "open" && (typeof value.registrationUrl !== "string" || !isSafeContentUrl(value.registrationUrl, "link"))) errors.push("An open event registration requires a safe registrationUrl.");
+	}
   try {
     if (new TextEncoder().encode(JSON.stringify(value)).byteLength > 100_000) errors.push("data exceeds the 100 KiB JSON limit.");
   } catch {
@@ -104,9 +140,8 @@ export function validatePublishReadiness(kind: ContentKind, data: ContentData): 
     case "member":
       required("role", "A confirmed member role");
       required("committee", "A confirmed committee");
-      if (!data.responsibilities?.some((item) => item.trim() && !/^committee mission\b/i.test(item.trim()))) {
-        errors.push("At least one actual individual responsibility is required before publishing a member; committee mission text alone does not qualify.");
-      }
+      // A verified leadership identity is publishable without inventing a quote
+      // or individual responsibilities absent from the supplied roster.
       break;
     case "board":
       required("committee", "A committee name");
@@ -115,12 +150,12 @@ export function validatePublishReadiness(kind: ContentKind, data: ContentData): 
     case "track":
       required("summary", "A track mission");
       break;
-    case "event": {
-      required("summary", "An event description");
-      const eventDate = data.date;
-      if (eventDate && (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(eventDate) || !Number.isFinite(Date.parse(eventDate)))) {
-        errors.push("An event date, when supplied, must be a confirmed ISO date; seasonal or ambiguous dates cannot be published.");
-      }
+		case "event": {
+			required("summary", "An event description");
+			const eventDate = data.date;
+			if (eventDate && !isValidLegacyEventDate(eventDate)) {
+				errors.push("An event date, when supplied, must be a confirmed ISO date; seasonal or ambiguous dates cannot be published.");
+			}
       break;
     }
     case "sponsor":

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import type { ContentEntry } from "@/lib/site-content/types";
 import CommunityHero from "@/src/components/site/CommunityHero";
 import { CommunityBoards, LeadershipLineup, type BoardCard } from "@/src/components/site/CommunityBoards";
 import CommunityDirectory from "@/src/components/site/CommunityDirectory";
-import CommunityPersonCard, { type CommunityPerson } from "@/src/components/site/CommunityPersonCard";
+import { type CommunityPerson } from "@/src/components/site/CommunityPersonCard";
 import { communityBoards, communityMembers } from "@/src/components/site/community-content";
 import { HoverIndex } from "@/src/components/site/editorial/HoverIndex";
 import { ChapterRow, kit, Marquee, MaskLines, Pill, TextLink } from "@/src/components/site/editorial/kit";
 import { boardPhoto } from "@/lib/ui/board-photos";
-import { boardRoster } from "@/lib/ui/board-roster";
 import { getTrackTheme } from "@/lib/ui/track-theme";
-import { displayResponsibilities, publicMetadata, readPublicSiteContent } from "@/src/components/site/content-utils";
+import { publicMetadata, readPublicSiteContent, safeHref, safeImage } from "@/src/components/site/content-utils";
 import { SiteFrame } from "@/src/components/site/SiteUI";
 
 export const metadata: Metadata = publicMetadata(
@@ -18,14 +18,28 @@ export const metadata: Metadata = publicMetadata(
   "/community",
 );
 
-function personFromEntry(entry: Parameters<typeof displayResponsibilities>[0]): CommunityPerson {
+function personFromEntry(entry: ContentEntry): CommunityPerson {
+  const links = entry.data.links
+    ?.map((link) => ({ label: link.label.trim(), href: safeHref(link.href) }))
+    .filter((link): link is { label: string; href: string } => Boolean(link.label && link.href));
   return {
     slug: entry.slug,
     name: entry.data.title,
     role: entry.data.role ?? "",
     committee: entry.data.committee ?? "",
-    summary: displayResponsibilities(entry).join(" "),
+    summary: entry.data.summary?.trim() || undefined,
+    image: safeImage(entry.data.image),
+    links,
   };
+}
+
+function themeKey(value: string): string {
+  return getTrackTheme(value).short.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function isClubLeadership(person: CommunityPerson): boolean {
+  const committee = themeKey(person.committee);
+  return committee === "club" || /^(?:it\s*club|club\s*leadership|executive|leadership)$/i.test(person.committee.trim());
 }
 
 function splitPoint(value: string) {
@@ -41,8 +55,10 @@ export default async function CommunityPage() {
   // Presentation-only exclusion: stored records and other public routes stay unchanged.
   const members = communityMembers(content.members);
   const boards = communityBoards(content.boards);
-  const leadership = members.filter((member) => member.data.committee?.trim().toLowerCase() === "it club").map(personFromEntry);
-  const committees = [...new Set(members.map((member) => member.data.committee?.trim()).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+  const people = members.map(personFromEntry);
+  const leadership = people.filter(isClubLeadership);
+  const directoryMembers = people.filter((person) => !isClubLeadership(person));
+  const committees = [...new Set(directoryMembers.map((member) => member.committee.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
   const cards: BoardCard[] = boards.map((board) => {
     const theme = getTrackTheme(board.slug || board.data.committee || board.data.title);
@@ -57,14 +73,12 @@ export default async function CommunityPage() {
       color: theme.color,
       responsibilities: (board.data.responsibilities ?? []).filter(Boolean).map(splitPoint),
       photo: boardPhoto(theme.short),
-      people: boardRoster(code),
+      people: people.filter((person) => themeKey(person.committee) === themeKey(board.data.committee || board.slug)),
     };
   });
   const teams = cards.map((card) => ({ name: card.title, short: card.code, color: card.color }));
-  const directoryMembers = members.map(personFromEntry);
   const countWord = toWords[cards.length] ?? String(cards.length);
-  const clubLineup = leadership.length ? [] : boardRoster("club");
-  const directoryNumber = leadership.length || clubLineup.length ? "IV" : "III";
+  const directoryNumber = leadership.length ? "IV" : "III";
 
   return (
     <SiteFrame>
@@ -92,7 +106,7 @@ export default async function CommunityPage() {
                   meta: card.code,
                   code: card.code,
                   color: card.color,
-                  image: card.photo ? { src: card.photo.src, alt: card.photo.alt } : card.people?.[0] ? { src: card.people[0].src, alt: card.people[0].name, cutout: true } : undefined,
+                  image: card.photo ? { src: card.photo.src, alt: card.photo.alt } : card.people?.[0]?.image ? { src: card.people[0].image, alt: card.people[0].name, cutout: true } : undefined,
                 }))}
               />
             ) : (
@@ -113,21 +127,13 @@ export default async function CommunityPage() {
 
         {leadership.length ? (
           <section aria-labelledby="community-leadership-title" className={`${kit.gutter} py-[clamp(70px,8vw,130px)]`}>
-            <ChapterRow number="III" label="Club leadership" />
-            <MaskLines id="community-leadership-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["The people", <em key="b">setting the pace.</em>]} />
-            <div className="mt-[clamp(34px,4vw,54px)] grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-[clamp(15px,1.8vw,25px)]" data-rise-group>
-              {leadership.map((person) => <div key={person.slug} data-rise><CommunityPersonCard person={person} variant="leadership" /></div>)}
-            </div>
-          </section>
-        ) : clubLineup.length ? (
-          <section aria-labelledby="community-leadership-title" className={`${kit.gutter} py-[clamp(70px,8vw,130px)]`}>
             <ChapterRow number="III" label="Club leadership" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">قيادة النادي</p>} />
             <MaskLines id="community-leadership-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["The people", <em key="b">setting the pace.</em>]} />
-            <div className="mt-[clamp(34px,4vw,60px)]"><LeadershipLineup people={clubLineup} /></div>
+            <div className="mt-[clamp(34px,4vw,60px)]"><LeadershipLineup people={leadership} /></div>
           </section>
         ) : null}
 
-        {directoryMembers.length || !clubLineup.length ? (
+        {directoryMembers.length ? (
         <section id="community-directory" aria-labelledby="community-directory-title" className="scroll-mt-[var(--site-header-clearance,112px)] py-[clamp(70px,8vw,130px)]">
           <div className={kit.gutter}>
             <ChapterRow number={directoryNumber} label="Who does what" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">دليل الأعضاء</p>} />

@@ -35,7 +35,7 @@ const communityStyles = {
   search: "grid w-[min(100%,290px)] shrink-0 gap-2 text-[length:0.76rem] leading-normal font-medium text-[var(--site-copy,#a7b2b8)] [@media(max-width:899px)]:w-[min(100%,360px)]",
   searchInput: "min-h-11 w-full rounded-full border border-[var(--site-glass-border,rgb(218_244_244_/_14%))] bg-[var(--site-glass-soft,rgb(233_249_250_/_5%))] px-[15px] text-[length:0.84rem] leading-normal text-[var(--site-ink,#f1f6f5)] placeholder:text-[var(--site-mist,#9aa8ae)] focus-visible:border-[var(--site-sky-ink,#52e8d1)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--site-sky-ink,#52e8d1)] font-[inherit]",
   count: "mt-6 mb-[14px] text-[length:0.79rem] tabular-nums text-[var(--site-copy,#a7b2b8)]",
-  directoryGrid: "grid grid-cols-4 gap-[clamp(14px,1.8vw,25px)] [@media(max-width:1199px)]:grid-cols-3 [@media(max-width:899px)]:grid-cols-2 [@media(max-width:559px)]:grid-cols-1",
+  directoryGrid: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-[clamp(14px,1.8vw,25px)] [@media(max-width:899px)]:grid-cols-2 [@media(max-width:559px)]:grid-cols-1",
   noMatches: "grid grid-cols-[38px_minmax(0,1fr)] gap-4 py-[34px] text-[var(--site-ink,#f1f6f5)] [&>span]:text-[length:1.3rem] [&>span]:text-[var(--site-sky-ink,#52e8d1)] [&>div>h2]:mt-[11px] [&>div>h2]:mb-2 [&>div>h2]:text-[length:clamp(1.35rem,2.4vw,2rem)] [&>div>h2]:font-medium [&>div>h2]:tracking-[-0.045em] [&>div>p:last-child]:mb-0 [&>div>p:last-child]:max-w-[600px] [&>div>p:last-child]:text-[length:0.9rem] [&>div>p:last-child]:leading-[1.75] [&>div>p:last-child]:text-[var(--site-copy,#a7b2b8)]",
   eyebrow: "m-0 text-[length:0.75rem] font-medium text-[var(--site-sky-ink,#52e8d1)]",
   cta: "bg-transparent py-[clamp(58px,8vw,108px)]",

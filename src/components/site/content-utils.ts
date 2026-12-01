@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { getPublicSiteContent } from "../../../lib/site-content/public.ts";
 import type { ContentEntry } from "../../../lib/site-content/types.ts";
+import { isSafeContentUrl, isValidTimestamp } from "../../../lib/site-content/validation.ts";
 
 export const SITE_ORIGIN = "https://dev.itclub.one";
 
@@ -55,18 +56,13 @@ export function publicMembers(entries: ContentEntry[]): ContentEntry[] {
     if (entry.kind !== "member" || entry.data.alumni) return false;
     const role = entry.data.role?.trim();
     const committee = entry.data.committee?.trim();
-    const hasScope = Boolean(
-      entry.data.responsibilities?.some((item) => item.trim()) ||
-        entry.data.summary?.trim() ||
-        entry.data.body?.trim(),
-    );
     const unresolved = [role, committee].some((value) =>
       /unresolved|pending|unknown|unassigned|none/i.test(value ?? ""),
     );
     const excludedPrHead =
       /^head(?:\s+of\s+|\s+)?(?:pr|public relations)?$/i.test(role ?? "") &&
       /public relations/i.test(committee ?? "");
-    return Boolean(entry.slug && entry.data.title.trim() && role && committee && hasScope && !unresolved && !excludedPrHead);
+    return Boolean(entry.slug && entry.data.title.trim() && role && committee && !unresolved && !excludedPrHead);
   });
 }
 
@@ -95,7 +91,147 @@ export function publicPages(entries: ContentEntry[]): ContentEntry[] {
 }
 
 export function publicEvents(entries: ContentEntry[]): ContentEntry[] {
-  return publishedEntries(entries).filter((entry) => entry.kind === "event");
+	return publishedEntries(entries).filter((entry) => entry.kind === "event");
+}
+
+export type PublicEventStatus = "live" | "near" | "upcoming" | "past" | "undated";
+
+export type PublicEventPresentation = {
+	status: PublicEventStatus;
+	startAt?: number;
+	endAt?: number;
+	countdownTarget?: number;
+	countdownLabel?: "Starts in" | "Ends in";
+	registrationUrl?: string;
+};
+
+const CAIRO_TIME_ZONE = "Africa/Cairo";
+const LEGACY_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const LEGACY_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const LEGACY_CLOCK = /^(\d{2}):(\d{2})(?::(\d{2}))?$/;
+const NEAR_EVENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1_000;
+
+function validCalendarDate(year: number, month: number, day: number): boolean {
+	const candidate = new Date(Date.UTC(year, month - 1, day));
+	return candidate.getUTCFullYear() === year && candidate.getUTCMonth() === month - 1 && candidate.getUTCDate() === day;
+}
+
+/** Resolve a wall-clock Cairo date without assuming a fixed UTC offset. */
+function cairoLocalTimestamp(dateValue: string, clockValue = "00:00:00"): number | undefined {
+	const dateMatch = LEGACY_DATE.exec(dateValue);
+	const clockMatch = LEGACY_CLOCK.exec(clockValue);
+	if (!dateMatch || !clockMatch) return undefined;
+	const [, yearText, monthText, dayText] = dateMatch;
+	const [, hourText, minuteText, secondText = "0"] = clockMatch;
+	const year = Number(yearText);
+	const month = Number(monthText);
+	const day = Number(dayText);
+	const hour = Number(hourText);
+	const minute = Number(minuteText);
+	const second = Number(secondText);
+	if (!validCalendarDate(year, month, day) || hour > 23 || minute > 59 || second > 59) return undefined;
+	const targetAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+	let candidate = targetAsUtc;
+	const formatter = new Intl.DateTimeFormat("en-GB", {
+		timeZone: CAIRO_TIME_ZONE,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hourCycle: "h23",
+	});
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		const parts = formatter.formatToParts(new Date(candidate));
+		const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value ?? "NaN");
+		const observedAsUtc = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+		candidate += targetAsUtc - observedAsUtc;
+	}
+	return Number.isFinite(candidate) ? candidate : undefined;
+}
+
+function validLegacyClock(value?: string): boolean {
+	return Boolean(value && cairoLocalTimestamp("2000-01-01", value));
+}
+
+type EventTiming = {
+	startAt?: number;
+	endAt?: number;
+	dateOnly: boolean;
+	dateKey?: string;
+	exactStart: boolean;
+};
+
+function eventTiming(entry: ContentEntry): EventTiming | undefined {
+	const data = entry.data;
+	if (Object.prototype.hasOwnProperty.call(data, "startsAt")) {
+		const startAt = isValidTimestamp(data.startsAt) && typeof data.startsAt === "string" ? Date.parse(data.startsAt) : undefined;
+		const endAt = isValidTimestamp(data.endsAt) && typeof data.endsAt === "string" ? Date.parse(data.endsAt) : undefined;
+		return { startAt: Number.isFinite(startAt) ? startAt : undefined, endAt: Number.isFinite(endAt) ? endAt : undefined, dateOnly: false, exactStart: Number.isFinite(startAt) };
+	}
+	const rawDate = data.date?.trim();
+	if (!rawDate) return undefined;
+	const dateMatch = LEGACY_DATE.exec(rawDate);
+	if (dateMatch) {
+		const [, yearText, monthText, dayText] = dateMatch;
+		if (!validCalendarDate(Number(yearText), Number(monthText), Number(dayText))) return undefined;
+		const exactStart = validLegacyClock(data.time);
+		const startAt = cairoLocalTimestamp(rawDate, exactStart ? data.time : "00:00:00");
+		return { startAt, dateOnly: !exactStart, dateKey: rawDate, exactStart };
+	}
+	if (!LEGACY_TIMESTAMP.test(rawDate) || !Number.isFinite(Date.parse(rawDate))) return undefined;
+	return { startAt: Date.parse(rawDate), dateOnly: false, exactStart: true };
+}
+
+export function eventStartAt(entry: ContentEntry): number | undefined {
+	return eventTiming(entry)?.startAt;
+}
+
+function calendarDayDifference(fromDate: string, toDate: string): number {
+	const from = fromDate.split("-").map(Number);
+	const to = toDate.split("-").map(Number);
+	return (Date.UTC(to[0], to[1] - 1, to[2]) - Date.UTC(from[0], from[1] - 1, from[2])) / (24 * 60 * 60 * 1_000);
+}
+
+export function publicEventStatus(entry: ContentEntry, now = Date.now()): PublicEventStatus {
+	const timing = eventTiming(entry);
+	if (timing?.startAt === undefined || !Number.isFinite(timing.startAt)) return "undated";
+	if (timing.dateOnly && timing.dateKey) {
+		const dayDifference = calendarDayDifference(cairoDateKey(now), timing.dateKey);
+		if (dayDifference < 0) return "past";
+		return dayDifference <= 7 ? "near" : "upcoming";
+	}
+	if (timing.endAt !== undefined && timing.startAt <= now && now < timing.endAt) return "live";
+	if (timing.startAt > now) return timing.startAt - now <= NEAR_EVENT_WINDOW_MS ? "near" : "upcoming";
+	return "past";
+}
+
+export function safeRegistrationHref(value?: string): string | undefined {
+	if (!value || !isSafeContentUrl(value, "link")) return undefined;
+	return value;
+}
+
+export function publicEventPresentation(entry: ContentEntry, now = Date.now()): PublicEventPresentation {
+	const timing = eventTiming(entry);
+	const status = publicEventStatus(entry, now);
+	const registrationUrl = safeRegistrationHref(entry.data.registrationUrl);
+	const presentation: PublicEventPresentation = { status, registrationUrl };
+	if (timing?.startAt !== undefined) presentation.startAt = timing.startAt;
+	if (timing?.endAt !== undefined) presentation.endAt = timing.endAt;
+	if (status === "live" && timing?.endAt !== undefined) {
+		presentation.countdownTarget = timing.endAt;
+		presentation.countdownLabel = "Ends in";
+	} else if ((status === "near" || status === "upcoming") && timing?.exactStart && timing.startAt !== undefined) {
+		presentation.countdownTarget = timing.startAt;
+		presentation.countdownLabel = "Starts in";
+	}
+	return presentation;
+}
+
+export function eventDisplayDate(entry: ContentEntry): string | undefined {
+	if (Object.prototype.hasOwnProperty.call(entry.data, "startsAt")) return isValidTimestamp(entry.data.startsAt) && typeof entry.data.startsAt === "string" ? entry.data.startsAt : undefined;
+	return entry.data.date;
 }
 
 function cairoDateKey(timestamp: number): string {
@@ -130,16 +266,14 @@ export function publicEventTimeline(entries: ContentEntry[], now = Date.now()): 
   undated: ContentEntry[];
 } {
   const events = publicEvents(entries);
-  const isDateOnly = (entry: ContentEntry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.data.date?.trim() ?? "");
-  const timestamp = (entry: ContentEntry) => entry.data.date ? Date.parse(entry.data.date) : Number.NaN;
-  const undated = events.filter((entry) => !entry.data.date || !Number.isFinite(timestamp(entry)));
-  const dated = events.filter((entry) => entry.data.date && Number.isFinite(timestamp(entry)));
-  const upcoming = dated.filter((entry) => isDateOnly(entry)
-    ? entry.data.date!.trim() >= cairoDateKey(now)
-    : timestamp(entry) >= now);
-  const archive = dated.filter((entry) => !upcoming.includes(entry));
-  return {
-    upcoming: upcoming.sort((a, b) => timestamp(a) - timestamp(b)),
+	const timestamp = (entry: ContentEntry) => eventStartAt(entry) ?? Number.NaN;
+	const undated = events.filter((entry) => publicEventStatus(entry, now) === "undated");
+	const dated = events.filter((entry) => publicEventStatus(entry, now) !== "undated");
+	const upcoming = dated.filter((entry) => ["live", "near", "upcoming"].includes(publicEventStatus(entry, now)));
+	const archive = dated.filter((entry) => publicEventStatus(entry, now) === "past");
+	const statusOrder = (entry: ContentEntry) => publicEventStatus(entry, now) === "live" ? 0 : 1;
+	return {
+		upcoming: upcoming.sort((a, b) => statusOrder(a) - statusOrder(b) || timestamp(a) - timestamp(b)),
     archive: archive.sort((a, b) => timestamp(b) - timestamp(a)),
     undated,
   };

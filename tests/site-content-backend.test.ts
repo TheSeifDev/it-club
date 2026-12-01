@@ -16,15 +16,14 @@ describe("site-content validation", () => {
     assert.ok(validateContentData("page", { title: "Bad", mystery: "not in contract" }).length > 0);
   });
 
-  it("requires actual individual responsibilities and does not count committee mission as personalized work", () => {
+  it("publishes confirmed identities without inventing a personal quote or duties", () => {
     const memberWithoutIndividualDuties = {
       title: "Alex Example",
-      role: "Member",
+      role: "Leader",
       committee: "Information Technology",
-      summary: "Committee mission: building software and systems.",
-      responsibilities: ["Committee mission (shared by the Information Technology team; not a claimed individual task): building software and systems."],
     };
-    assert.ok(validatePublishReadiness("member", memberWithoutIndividualDuties).some((issue) => issue.includes("actual individual responsibility")));
+    assert.deepEqual(validatePublishReadiness("member", memberWithoutIndividualDuties), []);
+    assert.ok(validatePublishReadiness("member", { ...memberWithoutIndividualDuties, role: "" }).length > 0);
     assert.deepEqual(validatePublishReadiness("member", { ...memberWithoutIndividualDuties, responsibilities: ["Maintains the club's registration website"] }), []);
     assert.ok(validatePublishReadiness("event", { title: "Annual event", summary: "Event", location: "BATU", date: "Fall 2026" }).some((issue) => issue.includes("ISO date")));
     assert.deepEqual(validatePublishReadiness("event", { title: "Undated brief", summary: "An approved brief without a confirmed schedule", category: "hackathon" }), []);
@@ -63,10 +62,10 @@ describe("site-content seed and publication visibility", () => {
 
   it("downgrades any imported published seed record that fails normal publishing readiness", () => {
     const source = SITE_CONTENT_SEED.find((entry) => entry.kind === "member")!;
-    const unsafe = { ...source, status: "published" as const, data: { ...source.data, responsibilities: undefined } };
+    const unsafe = { ...source, status: "published" as const, data: { ...source.data, role: undefined } };
     const prepared = prepareSeedForImport([unsafe]);
     assert.equal(prepared[0].status, "draft");
-    assert.equal(prepareSeedForImport([{ ...unsafe, data: { ...unsafe.data, responsibilities: ["Maintains the club website"] } }])[0].status, "published");
+    assert.equal(prepareSeedForImport([{ ...unsafe, data: { ...unsafe.data, role: "Leader" } }])[0].status, "published");
   });
 
   it("enforces inclusive publish_at and exclusive unpublish_at visibility boundaries", () => {

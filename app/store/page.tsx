@@ -1,14 +1,27 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ChapterRow, Chars, kit, KLine, KTile, Marquee, MaskLines, Meta, Pill, ScrollCue } from "@/src/components/site/editorial/kit";
+import { publicPages, readPublicSiteContent, safeImage } from "@/src/components/site/content-utils";
+import { ChapterRow, Chars, kit, KLine, Marquee, MaskLines, Meta, Pill, ScrollCue } from "@/src/components/site/editorial/kit";
 import { SiteFrame } from "@/src/components/site/SiteUI";
 import StoreBadge from "@/src/components/store/StoreBadge";
 import StoreReservation from "@/src/components/store/StoreReservation";
 
-export const metadata: Metadata = {
-  title: "IT Club Store",
-  description: "Drop 01 — the IT Club field kit: the club vest, ID card, and lanyard. Request an order from the team.",
-};
+const DEFAULT_TITLE = "Wear the work.";
+const DEFAULT_SUBTITLE = "Drop 01 · Vest + ID + lanyard";
+const DEFAULT_SUMMARY = "One field-ready vest. One club identity. Made for the people who show up, build together, and carry the work into every room.";
+const DEFAULT_BODY = "The vest is built for the moments members share, create, and represent the team together — seen in the room, on the move, and at the center of the next idea.";
+
+async function storeContent() {
+  const content = await readPublicSiteContent();
+  return publicPages(content.pages).find((entry) => entry.slug === "store");
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await storeContent();
+  const title = page?.data.title?.trim() || "IT Club Store";
+  const description = page?.data.summary?.trim() || page?.data.subtitle?.trim() || "The IT Club field kit: vest, ID card, and lanyard.";
+  return { title, description, alternates: { canonical: "/store" }, openGraph: { title: `${title} — IT Club | BATU`, description, url: "/store", siteName: "IT Club", locale: "en_US", type: "website" } };
+}
 
 const VEST_FRONT = { src: "/store/vest-front.webp", width: 356, height: 515 };
 const VEST_BACK = { src: "/store/vest-back.webp", width: 357, height: 514 };
@@ -35,7 +48,15 @@ function Dot({ n, x, y }: { n: string; x: number; y: number }) {
   );
 }
 
-export default function StorePage() {
+export default async function StorePage() {
+  const page = await storeContent();
+  const title = page?.data.title?.trim() || DEFAULT_TITLE;
+  const subtitle = page?.data.subtitle?.trim() || DEFAULT_SUBTITLE;
+  const summary = page?.data.summary?.trim() || DEFAULT_SUMMARY;
+  const body = page?.data.body?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [];
+  const storeImage = safeImage(page?.data.image);
+  const lookbookImage = storeImage || FIELD[0].src;
+  const lookbookAlt = storeImage ? `${title} product image` : FIELD[0].alt;
   return (
     <SiteFrame>
       <div className={kit.page} data-editorial-page>
@@ -50,7 +71,7 @@ export default function StorePage() {
 
           <div className="grid grid-cols-3 items-start gap-4 max-[700px]:grid-cols-2" data-k-fade>
             <Meta>IT Club Store</Meta>
-            <Meta className="justify-self-center max-[700px]:hidden">Drop 01 · Vest + ID + lanyard</Meta>
+            <Meta className="justify-self-center max-[700px]:hidden">{subtitle}</Meta>
             <p className="m-0 justify-self-end font-[family-name:var(--font-alexandria)] text-[.8rem] text-[var(--site-sky-ink)]" lang="ar" dir="rtl">البس الشغل</p>
           </div>
 
@@ -64,12 +85,11 @@ export default function StorePage() {
           </div>
 
           <div className="relative">
-            <h1 id="store-title" aria-label="Wear the work." data-k-title className="m-0 text-[clamp(4rem,14vw,16.5rem)] font-normal leading-[.84] tracking-[-.085em]">
-              <KLine side="l"><Chars text="Wear" /><KTile className="w-[.74em] bg-[var(--site-sky)]"><span className="absolute inset-0 grid place-items-center text-[.24em] font-semibold tracking-[-.02em] text-[var(--site-night)]">01</span></KTile><Chars text="the" /></KLine>
-              <KLine side="r" className="text-right"><span className="text-[var(--site-sky-ink)]"><Chars text="work." /></span></KLine>
+            <h1 id="store-title" aria-label={title} data-k-title className="m-0 text-[clamp(4rem,14vw,16.5rem)] font-normal leading-[.84] tracking-[-.085em]">
+              <KLine side="l"><Chars text={title} /></KLine>
             </h1>
             <div className="mt-[clamp(18px,2.4vw,36px)] flex items-end justify-between gap-8 max-[700px]:flex-col max-[700px]:items-start max-[700px]:gap-5">
-              <p data-k-fade className={kit.lead}>One field-ready vest. One club identity. Made for the people who show up, build together, and carry the work into every room.</p>
+              <p data-k-fade className={kit.lead}>{summary}</p>
               <div data-k-fade className="flex items-center gap-6">
                 <span className="text-right text-[.62rem] uppercase leading-[1.6] tracking-[.16em] text-[var(--site-copy)]">The complete set<b className="block text-[1.6rem] font-normal normal-case tracking-[-.06em] text-[var(--site-ink)]">EGP 250</b></span>
                 <a href="#shop-kit" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--site-sky-ink)]"><ScrollCue label="Reserve your kit" /></a>
@@ -85,7 +105,7 @@ export default function StorePage() {
             <MaskLines id="store-look-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["A team,", <em key="b">in motion.</em>]} />
           </div>
           <figure data-clip className="relative m-0 mt-[clamp(40px,5vw,80px)] aspect-[16/8] w-full overflow-hidden max-[700px]:aspect-[4/3]">
-            <span data-clip-inner className="absolute inset-0 block"><Image src={FIELD[0].src} alt={FIELD[0].alt} fill unoptimized sizes="100vw" className="object-cover" /></span>
+            <span data-clip-inner className="absolute inset-0 block"><Image src={lookbookImage} alt={lookbookAlt} fill unoptimized sizes="100vw" className="object-cover" /></span>
             <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-[linear-gradient(to_top,rgb(5_7_10_/_.85),transparent)] px-[var(--site-gutter)] pt-24 pb-[clamp(16px,2vw,28px)]">
               <Meta className="text-white/85">Look 01 · Together</Meta>
               <span className="text-[.66rem] tabular-nums text-white/70">01 — 02</span>
@@ -93,7 +113,7 @@ export default function StorePage() {
           </figure>
           <div className={`${kit.gutter} grid grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] items-end gap-[clamp(24px,5vw,90px)] py-[clamp(40px,6vw,100px)] max-[820px]:grid-cols-1`}>
             <div data-rise className="pb-4">
-              <p className={kit.lead}>The vest is built for the moments members share, create, and represent the team together — seen in the room, on the move, and at the center of the next idea.</p>
+              {(body.length ? body : [DEFAULT_BODY]).map((paragraph, index) => <p key={index} className={`${kit.lead}${index ? " mt-4" : ""}`}>{paragraph}</p>)}
               <p className={`${kit.arabic} mt-4`} lang="ar" dir="rtl">في القاعة، وفي الطريق، وفي قلب الفكرة الجاية.</p>
             </div>
             <figure data-clip="side" className="relative m-0 aspect-[16/10] overflow-hidden rounded-[18px]">

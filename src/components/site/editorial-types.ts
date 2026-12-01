@@ -34,8 +34,13 @@ export type EditorialEvent = {
   location?: string;
   category?: string;
   image?: string;
-  href?: string;
-  summary?: string;
+	href?: string;
+	summary?: string;
+	status?: "live" | "near" | "upcoming" | "past" | "undated";
+	countdownTarget?: number;
+	countdownLabel?: "Starts in" | "Ends in";
+	registrationStatus?: "open" | "closed" | "soon";
+	registrationUrl?: string;
 };
 
 export type EditorialPartner = {

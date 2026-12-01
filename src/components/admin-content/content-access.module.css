@@ -1,19 +1,44 @@
-.accessRoles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:0 0 28px; }
-.accessRoles > div { border:1px solid var(--line); background:var(--panel); padding:24px; }
-.accessRoles span { color:var(--green); font-size:9px; letter-spacing:.13em; }
-.accessRoles h2 { font-size:23px; line-height:1.15; font-weight:500; letter-spacing:-.05em; margin:20px 0 12px; }
-.accessRoles p { color:var(--muted); font-size:12px; line-height:1.8; margin:0; }
-.accountFormPanel { border:1px solid var(--line); padding:28px; margin-bottom:24px; background:var(--panel); }
-.accountFormPanel h2 { font-size:22px; font-weight:500; letter-spacing:-.04em; margin:6px 0; }
-.accountFormPanel p { color:var(--muted); font-size:12px; margin:0 0 24px; }
-.accountForm { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; align-items:end; gap:16px; }
-.accountForm button { height:42px; }
-.accountRoleSelect { border:1px solid var(--line-strong); padding:8px 12px; color:var(--ink); background:var(--panel); border-radius:6px; font:inherit; }
-.credentialCard { padding:28px; border:1px solid rgba(40,205,183,.5); background:rgba(40,205,183,.06); margin-bottom:24px; }
-.credentialCard h2 { font-size:24px; font-weight:500; letter-spacing:-.04em; margin:8px 0; }
-.credentialCard p { font-size:12px; line-height:1.8; color:var(--muted); max-width:65ch; }
-.credentialCard dl { display:grid; grid-template-columns:140px minmax(0,1fr); gap:12px; padding:20px 0; }
-.credentialCard dt { color:var(--muted); }
-.credentialCard dd { margin:0; overflow-wrap:anywhere; }
-.credentialCard code { font-size:15px; color:var(--green); }
-@media(max-width:900px) { .accessRoles { grid-template-columns:1fr; } .accountForm { grid-template-columns:1fr; } .credentialCard dl { grid-template-columns:1fr; gap:6px; } .accountFormPanel,.credentialCard { padding:20px; } }
+
+
+/* Owner account ledger follows the same editorial system as the content dashboard. */
+.accessRoles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0 0 54px; border-top: 1px solid var(--line); }
+.accessRoles > div { min-height: 218px; border: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); background: transparent; padding: 24px 22px 26px 0; }
+.accessRoles > div:last-child { border-right: 0; padding-right: 0; padding-left: 22px; }
+.accessRoles > div:nth-child(2) { padding-left: 22px; }
+.accessRoles span { color: var(--teal); font-size: 8px; letter-spacing: .18em; }
+.accessRoles h2 { margin: 37px 0 12px; color: var(--paper); font-size: clamp(22px, 3vw, 35px); line-height: .98; font-weight: 450; letter-spacing: -.07em; }
+.accessRoles p { max-width: 30ch; color: var(--mist); font-size: 10px; line-height: 1.8; }
+.accountFormPanel { display: grid; grid-template-columns: minmax(220px, .85fr) 1.45fr; gap: 38px; align-items: end; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 42px; background: transparent; padding: 25px 0 28px; }
+.accountFormPanel h2 { margin: 9px 0 7px; color: var(--paper); font-size: clamp(24px, 3vw, 36px); line-height: .98; font-weight: 450; letter-spacing: -.07em; }
+.accountFormPanel p { margin: 0; color: var(--mist); font-size: 10px; line-height: 1.7; }
+.accountForm { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(150px, .75fr) auto; gap: 10px; }
+.accountForm button { height: 38px; }
+.accountRoleSelect { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; color: var(--paper); background: var(--night-2); font-size: 9px; }
+.accountRoleSelect:focus { border-color: var(--teal); outline: 0; }
+.credentialCard { border: 1px solid rgba(40,205,183,.45); border-radius: 0; margin-bottom: 30px; background: rgba(40,205,183,.06); padding: 25px; }
+.credentialCard h2 { margin: 10px 0 8px; color: var(--paper); font-size: clamp(26px, 4vw, 42px); line-height: .98; font-weight: 450; letter-spacing: -.08em; }
+.credentialCard p { max-width: 60ch; color: var(--mist); font-size: 10px; line-height: 1.8; }
+.credentialCard dl { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 10px 18px; border-top: 1px solid rgba(243,244,246,.12); border-bottom: 1px solid rgba(243,244,246,.12); margin: 20px 0; padding: 16px 0; }
+.credentialCard dt { color: var(--mist); font-size: 9px; }
+.credentialCard dd { overflow-wrap: anywhere; color: var(--paper); font-size: 10px; }
+.credentialCard code { color: var(--teal); font-size: 14px; overflow-wrap: anywhere; }
+.ownerTag { border-color: rgba(40,205,183,.35); border-radius: 999px; background: rgba(40,205,183,.08); color: var(--teal); padding: 5px 8px; font-size: 8px; }
+.accountFormPanel .fieldLabel { color: var(--paper); }
+.accountFormPanel .input { min-height: 38px; }
+.collectionPanel .contentTable td strong { display: block; max-width: 28ch; color: var(--paper); font-size: 10px; overflow-wrap: anywhere; }
+.collectionPanel .buttonSecondary { min-height: 31px; margin: 2px; padding-inline: 9px; font-size: 8px; }
+.collectionPanel .fieldHint { font-size: 8px; }
+@media (max-width: 900px) {
+  .accessRoles { grid-template-columns: 1fr; }
+  .accessRoles > div, .accessRoles > div:nth-child(2), .accessRoles > div:last-child { min-height: 0; border-right: 0; padding: 22px 0; }
+  .accessRoles h2 { margin-top: 24px; }
+  .accountFormPanel { grid-template-columns: 1fr; gap: 21px; }
+  .accountForm { grid-template-columns: 1fr; }
+  .accountForm button { width: max-content; }
+}
+@media (max-width: 620px) {
+  .accountFormPanel, .credentialCard { padding: 20px 0; }
+  .credentialCard { padding-inline: 15px; }
+  .credentialCard dl { grid-template-columns: 1fr; gap: 5px; }
+  .credentialCard .dialogActions { align-items: flex-start; flex-direction: column; }
+}

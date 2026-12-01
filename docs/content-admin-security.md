@@ -34,7 +34,7 @@ When Neon is configured but unavailable, public reads fail visibly rather than r
 
 ## Deployment and images
 
-The code is saved in a feature branch; no production merge or publication has been performed. Configure `CONTENT_DATABASE_URL`, `CONTENT_APP_BASE_URL` and the appropriate Preview cookie mode on the deployment before using the new dashboard there. Database secrets exist only in ignored local configuration and Neon, not source control.
+The functional content dashboard was merged through PR #4 by the owner. On 1 December 2026, Vercel project `it-club` was configured with server-only `CONTENT_DATABASE_URL` for production and Preview, `CONTENT_APP_BASE_URL=https://dev.itclub.one` for production, and separate Preview/production cookie modes. `CONTENT_TRUST_PROXY=false` retains conservative rate limiting. Existing recruitment variables were preserved. Production deployment `dpl_2tQvYea2NrQdnSiVEueo2WUxmk2w` from merged main commit `f9a982fbdcb47756f2d79cce76384d267c2770ad` reached READY; real Owner login and sign-out succeeded without changing its password. The subsequent visual redesign remains a separate branch for Preview review, not an automatic production merge. Database secrets exist only in protected deployment settings and ignored local configuration, not source control.
 
 Images can use existing approved local paths or manually supplied HTTPS URLs. Native uploads require `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and an HTTPS `R2_PUBLIC_BASE_URL`. The R2 adapter is implemented but no R2 service was activated or billed. Until configured it returns `R2_NOT_CONFIGURED`, not a fake upload success.
 

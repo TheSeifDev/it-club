@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Activity,
   AlertCircle,
   Archive,
   ArrowLeft,
@@ -19,9 +18,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
-  Megaphone,
   MonitorPlay,
-  Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -29,7 +26,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Tag,
   Upload,
   UsersRound,
   X,
@@ -54,6 +50,7 @@ import type {
   ContentStatus,
 } from "../../../lib/site-content/types";
 import styles from "./admin-content.module.css";
+import { DashboardMotion } from "./admin-content-motion";
 
 type EntryView = ContentEntry & {
   created_at?: string | null;
@@ -128,15 +125,15 @@ const KIND_META: Record<ContentKind, { label: string; plural: string; descriptio
   page: { label: "Page", plural: "Pages", description: "Selected editorial pages and home-page content blocks.", number: "07" },
 };
 
-const NAV: Array<{ key: SectionKey; label: string; icon: typeof LayoutDashboard }> = [
-  { key: "overview", label: "Overview", icon: LayoutDashboard },
-  { key: "member", label: "Team & Boards", icon: UsersRound },
-  { key: "track", label: "Tracks", icon: Activity },
-  { key: "event", label: "Events", icon: Clock3 },
-  { key: "competition", label: "Hackathons", icon: Sparkles },
-  { key: "sponsor", label: "Sponsors", icon: Tag },
-  { key: "announcement", label: "Announcements", icon: Megaphone },
-  { key: "page", label: "Pages", icon: Newspaper },
+const NAV: Array<{ key: SectionKey; label: string }> = [
+  { key: "overview", label: "Overview" },
+  { key: "member", label: "Team & Boards" },
+  { key: "track", label: "Tracks" },
+  { key: "event", label: "Events" },
+  { key: "competition", label: "Hackathons" },
+  { key: "sponsor", label: "Sponsors" },
+  { key: "announcement", label: "Announcements" },
+  { key: "page", label: "Pages" },
 ];
 
 const EMPTY_FORM: FormModel = {
@@ -352,8 +349,8 @@ function Overview({
 }) {
   const total = CONTENT_KINDS.reduce((sum, kind) => sum + (summary[kind] ?? 0), 0);
   return (
-    <div className={styles.overview}>
-      <section className={styles.welcomePanel} aria-labelledby="overview-heading">
+    <div className={styles.overview} data-dashboard-overview>
+      <section className={styles.welcomePanel} data-dashboard-intro aria-labelledby="overview-heading">
         <div className={styles.welcomeCopy}>
           <span className={styles.eyebrow}><span className={styles.eyebrowDot} /> IT CLUB / CONTENT STUDIO</span>
           <h2 id="overview-heading">Make the public site <em>feel alive.</em></h2>
@@ -405,7 +402,7 @@ function Overview({
         </div>
         <div className={styles.kindGrid}>
           {CONTENT_KINDS.map((kind) => (
-            <button type="button" className={styles.kindTile} key={kind} onClick={() => onOpen(kind)}>
+            <button type="button" className={styles.kindTile} data-dashboard-row key={kind} onClick={() => onOpen(kind)}>
               <span className={styles.kindIndex}>{KIND_META[kind].number}</span>
               <span className={styles.kindTileText}><strong>{KIND_META[kind].plural}</strong><small>{KIND_META[kind].description}</small></span>
               <span className={styles.kindTotal}>{loading ? "—" : summary[kind] ?? "—"}</span>
@@ -682,7 +679,7 @@ function ContentEditor({
   const publishEnabled = canPublish && !readOnly && Boolean(entry) && entry?.status !== "archived" && !saving;
   const changed = entry ? JSON.stringify(form) !== JSON.stringify(formFromEntry(entry)) || meta.slug !== entry.slug || Number(meta.sortOrder) !== entry.sort_order || meta.featured !== entry.featured : false;
   return (
-    <div className={styles.editorLayer} role="dialog" aria-modal="true" aria-labelledby="editor-heading">
+    <div className={styles.editorLayer} data-dashboard-editor role="dialog" aria-modal="true" aria-labelledby="editor-heading">
       <div className={styles.editorScrim} onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }} />
       <section className={styles.editorPanel}>
         <header className={styles.editorHeader}>
@@ -1136,7 +1133,8 @@ export function AdminContentConsole() {
   const currentEntriesLabel = section === "member" ? KIND_META[teamKind].plural : section === "competition" ? "Hackathons & competitions" : KIND_META[activeKind].plural;
 
   return (
-    <div className={`${styles.adminShell} ${sidebarCollapsed ? styles.isCollapsed : ""}`} onKeyDown={handleKeyDown}>
+    <div className={`${styles.adminShell} ${sidebarCollapsed ? styles.isCollapsed : ""}`} data-admin-shell onKeyDown={handleKeyDown}>
+      <DashboardMotion sectionKey={`${section}:${teamKind}`} listKey={`${activeKind}:${page}:${statusFilter}:${search}`} editorOpen={selectedEntry !== undefined} />
       <aside className={styles.sidebar} aria-label="CMS navigation">
         <div className={styles.brandBlock}>
           <ContentMark />
@@ -1145,10 +1143,10 @@ export function AdminContentConsole() {
         </div>
         <div className={styles.workspaceLabel}><span>WORKSPACE</span><i>{identity?.role.toUpperCase() ?? "VERIFYING"}</i></div>
         <nav className={styles.navList}>
-          {NAV.map(({ key, label, icon: Icon }) => {
+          {NAV.map(({ key, label }) => {
             const active = key === "member" ? section === "member" : key === section;
             return <button type="button" key={key} onClick={() => selectSection(key)} className={`${styles.navLink} ${active ? styles.navActive : ""}`} aria-current={active ? "page" : undefined} title={sidebarCollapsed ? label : undefined}>
-              <Icon size={17} strokeWidth={active ? 2.1 : 1.7} /><span className={styles.navLabel}>{label}</span>{key === "member" && <span className={styles.navCount}>{summary.member ?? "—"}</span>}{active && <span className={styles.navActiveMark} />}
+              <span className={styles.navLabel}>{label}</span>{key === "member" && <span className={styles.navCount}>{summary.member ?? "—"}</span>}{active && <span className={styles.navActiveMark} />}
             </button>;
           })}
         </nav>
@@ -1203,7 +1201,7 @@ export function AdminContentConsole() {
                     {loading && entries.length === 0 ? <tr><td colSpan={5}><div className={styles.loadingRow}><LoaderCircle size={18} className={styles.spin} /> Loading content…</div></td></tr> : filteredEntries.length === 0 ? <tr><td colSpan={5}><div className={styles.emptyState}><div className={styles.emptyIcon}>{entries.length ? <Search size={19} /> : <FilePlus2 size={19} />}</div><h3>{entries.length ? "No matching items" : `No ${currentEntriesLabel.toLowerCase()} yet`}</h3><p>{entries.length ? "Try a different search term or status filter." : "Start with a draft. The public site remains unchanged until you publish it."}</p>{!entries.length && <button type="button" className={styles.buttonSecondary} onClick={() => setSelectedEntry(null)} disabled={configured === false}><Plus size={14} /> Create first draft</button>}</div></td></tr> : filteredEntries.map((entry, index) => {
                       const pubDate = entry.published_at || (entry.status === "published" ? null : null);
                       const editedDate = entry.updated_at || entry.created_at || null;
-                      return <tr key={entry.id} onDoubleClick={() => setSelectedEntry(entry)}>
+                      return <tr key={entry.id} data-dashboard-row onDoubleClick={() => setSelectedEntry(entry)}>
                         <td><button type="button" className={styles.entryTitleButton} onClick={() => { setSelectedEntry(entry); setError(""); setNotice(""); }}><span className={styles.rowIndex}>{String(page * PAGE_SIZE + index + 1).padStart(2, "0")}</span><span className={styles.entryTitleCell}><strong>{entry.data.title || "Untitled item"}</strong><small>/{entry.slug}{entry.featured ? <i>FEATURED</i> : null}</small></span></button></td>
                         <td><span className={`${styles.statusPill} ${statusClass(entry.status)}`}><span className={styles.statusDot} />{niceStatus(entry.status)}</span></td>
                         <td><span className={styles.tableDate}>{pubDate ? dateLabel(pubDate) : entry.status === "published" ? <span title="The API response does not include a published-at timestamp">Not recorded</span> : "—"}</span></td>

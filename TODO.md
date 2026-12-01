@@ -364,5 +364,14 @@ tsc ✓ · eslint --quiet ✓ · test:pure 53/53 ✓ · build ✓ · diff --chec
 ### Delivery evidence
 Neon it-club schema + persistent login limiter applied. Owner seif.tanjiro@gmail.com provisioned privately with forced change; 14 previously public baseline records imported without draft events/members. HTTP integration covers login, pending password gating, role boundaries, publication snapshot isolation, padded category filters, optimistic revisions, session rotation/reset/disable/re-enable, origin checks and expiry; all temporary fixtures cleaned. Pure tests 63/63, tsc, scoped ESLint and production build pass. Read-only review completed and confirmed issues fixed.
 
-- [ ] Production deployment: configure CONTENT_DATABASE_URL and public content origin in deployment settings; no production merge/publish performed.
+- [x] Production deployment: PR #4 merged by the user; Neon content variables configured on existing Vercel hosting, merged main redeployed READY, actual Owner login/sign-out passed with first-password-change still required. Recruitment settings unchanged.
 - [ ] R2 activation/credentials for native image uploads; manual image URLs already supported.
+
+## 2026-12-01 — Awwwards login/dashboard + GSAP
+- [x] Replace centered login card with full-bleed asymmetric editorial login and password-change composition matching the public site.
+- [x] Redesign admin and account management into an editorial content studio, preserving real roles, editing and publication workflows.
+- [x] Add purposeful GSAP entrance, navigation, collection and editor motion, scoped cleanup, keyboard/mobile access and prefers-reduced-motion support.
+- [ ] Configure Neon in existing Vercel hosting without changing recruitment settings; redeploy and open the actual Preview.
+
+### Studio validation evidence
+TypeScript, focused ESLint, production build and 63/63 pure tests passed. Independent review found and closed missing account grids and login content-box overflow; parent corrected GSAP matchMedia conditions and CSS-module class composition. Desktop 1440px and phone 390px page checks returned zero horizontal document overflow; reduced-motion login kept title/form visible. A real temporary database-backed UI review account/session was removed immediately; no content was published or changed, real Owner remains password-change-required and zero sessions remain. New visual work stays in feat/editorial-content-studio for Preview review.

@@ -69,7 +69,7 @@ function Ticket({ year }: { year: string }) {
         <p className="mt-[clamp(30px,5vw,80px)] mb-0 text-[clamp(3.2rem,9vw,10rem)] leading-[.84] tracking-[-.085em]">To be<br />announced.</p>
         <p className="mt-6 mb-0 max-w-[46ch] text-[.84rem] leading-[1.7] text-[rgb(5_8_11_/_.72)]">No upcoming event is published yet. When the next date is confirmed, it lands here first — with venue, time and details.</p>
       </div>
-      <div className="relative flex flex-col justify-between gap-8 bg-[#e9f7f4] p-[clamp(22px,3vw,40px)] [background-image:radial-gradient(circle,rgb(5_8_11_/_.18)_1.2px,transparent_1.6px)] [background-size:14px_14px] [background-position:-7px_0] [background-repeat:repeat-y] max-[700px]:[background-image:none]">
+      <div className="relative flex flex-col justify-between gap-8 bg-[#e9f7f4] p-[clamp(22px,3vw,40px)]">
         <span aria-hidden="true" className={`${notch} -top-[18px] -left-[18px] max-[700px]:hidden`} />
         <span aria-hidden="true" className={`${notch} -bottom-[18px] -left-[18px] max-[700px]:hidden`} />
         <span className="text-[.66rem] font-medium uppercase tracking-[.16em]">Season</span>

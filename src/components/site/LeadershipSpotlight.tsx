@@ -204,7 +204,6 @@ export default function LeadershipSpotlight({ head, vice }: { head: CommunityPer
           tabIndex={-1}
           className="relative aspect-[3/4] w-full overflow-hidden rounded-[30px] border border-[var(--site-glass-border)] bg-[linear-gradient(160deg,rgba(82,232,209,0.09),transparent_38%),radial-gradient(120%_80%_at_50%_0%,rgba(10,26,32,0.9),rgba(4,9,12,0.98))] shadow-[0_50px_120px_rgb(0_0_0_/_55%),inset_0_1px_0_var(--site-glass-highlight)]"
         >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-[0.5] [background-image:linear-gradient(rgb(255_255_255_/_0.045)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255_/_0.045)_1px,transparent_1px)] [background-size:64px_64px]" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-[-12%] bottom-[-6%] z-0 h-[22%] rounded-[50%] [background:radial-gradient(ellipse_at_center,rgba(82,232,209,0.28),rgba(82,232,209,0.06)_55%,transparent_72%)] blur-[6px]" />
           <div aria-hidden="true" className="pointer-events-none absolute top-6 left-1/2 z-[2] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--site-glass-border)] bg-[rgb(4_9_12_/_55%)] px-3 py-1.5 text-[.56rem] whitespace-nowrap tracking-[.16em] uppercase text-[var(--site-sky-ink)] backdrop-blur-sm min-[420px]:px-3.5 min-[420px]:text-[.62rem]">
             <span className="text-[var(--site-copy)]">{current.index}</span>

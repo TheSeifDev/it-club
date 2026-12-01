@@ -102,11 +102,10 @@ describe("Isolated routing and security regressions", () => {
     assert.equal(getLegacyRouteRedirect("/admin"), null);
   });
 
-  it("redirects the legacy admin login route to the canonical content-mode login", async () => {
+  it("keeps the independent content login route out of recruitment redirects", async () => {
     const redirects = await nextConfig.redirects?.();
     const adminLoginRedirect = redirects?.find((redirect) => redirect.source === "/admin/login");
-    assert.equal(adminLoginRedirect?.destination, "/interview/login?mode=content");
-    assert.equal(adminLoginRedirect?.permanent, false);
+    assert.equal(adminLoginRedirect, undefined);
   });
 
   it("keeps content login fixed to /admin for verified owners only", () => {

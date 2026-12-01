@@ -117,10 +117,9 @@ export function validatePublishReadiness(kind: ContentKind, data: ContentData): 
       break;
     case "event": {
       required("summary", "An event description");
-      required("location", "An event location");
       const eventDate = data.date;
-      if (typeof eventDate !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(eventDate) || !Number.isFinite(Date.parse(eventDate))) {
-        errors.push("An event needs a confirmed ISO date; seasonal or ambiguous dates cannot be published.");
+      if (eventDate && (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(eventDate) || !Number.isFinite(Date.parse(eventDate)))) {
+        errors.push("An event date, when supplied, must be a confirmed ISO date; seasonal or ambiguous dates cannot be published.");
       }
       break;
     }

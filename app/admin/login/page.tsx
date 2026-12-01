@@ -1,5 +1,2 @@
-import { redirect } from "next/navigation";
-
-export default function AdminLoginPage() {
-  redirect("/interview/login?mode=content");
-}
+import { ContentLogin } from "@/src/components/admin-content/content-login";
+export default function AdminLoginPage() { return <ContentLogin />; }

@@ -48,7 +48,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/login", destination: "/interview/login", permanent: false },
-      { source: "/admin/login", destination: "/interview/login?mode=content", permanent: false },
       {
         source: "/admin/applications/:path*",
         destination: "/interview/applications/:path*",

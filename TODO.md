@@ -352,3 +352,17 @@ tsc ✓ · eslint --quiet ✓ · test:pure 53/53 ✓ · build ✓ · diff --chec
 - [x] تحويل لواتساب برسالة جاهزة فيها الكود والبيانات + الصورة الشخصية وسكرين الدفع
 - [ ] ضبط `STORE_SHEET_WEBHOOK_URL` و`STORE_SHEET_SECRET` و`STORE_WHATSAPP_NUMBER` (مستني رقم الواتساب ونشر الـApps Script)
 - [ ] تأكيد إن Edition B مش عليها دفع جديد
+
+## 2026-12-01 — Content dashboard & competitions
+- [x] `/admin` is the private content dashboard; owner-created content accounts can sign in through `/admin/login`, no public content signup.
+- [x] Editors save drafts and upload images; publishers explicitly publish/unpublish/archive; only the verified content owner creates, changes or disables content accounts. Content accounts have no interview/student privileges.
+- [x] Server and API authorize every request from current database membership; reject cross-origin mutations and require initial temporary password change.
+- [x] Events, hackathons and competitions can be authored with title, description, date/time, venue, cover and destination; only published content appears publicly. Hackathon/competition classification routes entries to `/competitions`.
+- [x] Redesign `/competitions` in existing dark/teal editorial style with purposeful GSAP, mobile/reduced-motion support and truthful empty states.
+- [x] Use a NEW Neon project it-club for independent content authentication and published content; no Supabase in the new dashboard. Keep unrelated legacy recruitment code untouched. R2 images require separate credentials/activation.
+
+### Delivery evidence
+Neon it-club schema + persistent login limiter applied. Owner seif.tanjiro@gmail.com provisioned privately with forced change; 14 previously public baseline records imported without draft events/members. HTTP integration covers login, pending password gating, role boundaries, publication snapshot isolation, padded category filters, optimistic revisions, session rotation/reset/disable/re-enable, origin checks and expiry; all temporary fixtures cleaned. Pure tests 63/63, tsc, scoped ESLint and production build pass. Read-only review completed and confirmed issues fixed.
+
+- [ ] Production deployment: configure CONTENT_DATABASE_URL and public content origin in deployment settings; no production merge/publish performed.
+- [ ] R2 activation/credentials for native image uploads; manual image URLs already supported.

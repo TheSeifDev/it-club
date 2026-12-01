@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (!owner.authorized) return owner.response;
   if (!hasServiceConfiguration()) return unavailableResponse();
   try {
-    const result = await importSiteSeed(SITE_CONTENT_SEED, owner.actorId);
+    const result = await importSiteSeed(SITE_CONTENT_SEED, owner.actor.user.id);
     return NextResponse.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (isMissingSiteContentSchema(error)) return unavailableResponse(error);

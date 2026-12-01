@@ -1,75 +1,36 @@
 import { NextResponse } from "next/server.js";
-import { verifyStaffApiRequest } from "../../../lib/auth/server.ts";
+import { requireContentApi, type ContentPermission, CONTENT_NO_STORE_HEADERS } from "../../../lib/auth/content-access.ts";
 import { SiteContentDatabaseError, isMissingSiteContentSchema } from "../../../lib/site-content/repository.ts";
 
-export const NO_STORE_HEADERS = { "Cache-Control": "private, no-store, max-age=0" };
-
-export function hasServiceConfiguration(): boolean {
-  const hasUrl = Boolean(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const hasServiceKey = Boolean(
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY
-  );
-  return hasUrl && hasServiceKey;
+export const NO_STORE_HEADERS = CONTENT_NO_STORE_HEADERS;
+export function hasServiceConfiguration(): boolean { return Boolean(process.env.CONTENT_DATABASE_URL?.trim()); }
+export async function requireContentStaff(request: Request, permission: ContentPermission = "read", options: { allowPendingPasswordChange?: boolean; mutation?: boolean } = {}) { return requireContentApi(request, permission, options); }
+export async function requireOwner(request: Request) {
+  const result = await requireContentApi(request, "team", { mutation: true });
+  if (!result.authorized) return result;
+  if (result.actor.role !== "owner") return { authorized: false as const, response: jsonError(403, "Owner access is required.", "FORBIDDEN") };
+  return { authorized: true as const, actorId: result.actor.user.id, actor: result.actor };
 }
-
-export async function requireOwner(request: Request): Promise<
-  | { authorized: true; actorId: string }
-  | { authorized: false; response: Response }
-> {
-  const configured = hasServiceConfiguration();
-  const auth = await verifyStaffApiRequest(request, ["owner"]);
-  if (!auth.authorized || !auth.user || auth.role !== "owner") {
-    if (!configured) {
-      return {
-        authorized: false,
-        response: NextResponse.json(
-          { ok: false, error: "Content service is unavailable.", code: "CMS_UNAVAILABLE" },
-          { status: 503, headers: NO_STORE_HEADERS }
-        ),
-      };
-    }
-    return {
-      authorized: false,
-      response: NextResponse.json(
-        { ok: false, error: auth.error ?? "Owner access is required.", code: auth.code ?? "FORBIDDEN" },
-        { status: auth.status ?? 403, headers: NO_STORE_HEADERS }
-      ),
-    };
-  }
-  return { authorized: true, actorId: auth.user.id };
-}
-
-export async function parseJsonBody(request: Request, maxBytes = 128_000): Promise<
-  | { ok: true; value: unknown }
-  | { ok: false; response: Response }
-> {
+export async function parseJsonBody(request: Request, maxBytes = 128_000): Promise<{ ok: true; value: unknown } | { ok: false; response: Response }> {
   const contentLength = request.headers.get("content-length");
-  if (contentLength && Number(contentLength) > maxBytes) {
-    return { ok: false, response: jsonError(413, "Request body is too large.", "BODY_TOO_LARGE") };
-  }
-  let text: string;
+  if (contentLength && Number(contentLength) > maxBytes) return { ok: false, response: jsonError(413, "Request body is too large.", "BODY_TOO_LARGE") };
+  if (!request.body) return { ok: false, response: jsonError(400, "Invalid JSON request body.", "MALFORMED_JSON") };
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
   try {
-    text = await request.text();
-  } catch {
-    return { ok: false, response: jsonError(400, "Invalid request body.", "INVALID_BODY") };
-  }
-  if (new TextEncoder().encode(text).byteLength > maxBytes) {
-    return { ok: false, response: jsonError(413, "Request body is too large.", "BODY_TOO_LARGE") };
-  }
-  try {
-    return { ok: true, value: JSON.parse(text) as unknown };
-  } catch {
-    return { ok: false, response: jsonError(400, "Invalid JSON request body.", "MALFORMED_JSON") };
-  }
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      total += chunk.value.byteLength;
+      if (total > maxBytes) { await reader.cancel().catch(() => undefined); return { ok: false, response: jsonError(413, "Request body is too large.", "BODY_TOO_LARGE") }; }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    text += decoder.decode();
+  } catch { return { ok: false, response: jsonError(400, "Invalid request body.", "INVALID_BODY") }; }
+  finally { reader.releaseLock(); }
+  try { return { ok: true, value: JSON.parse(text) as unknown }; } catch { return { ok: false, response: jsonError(400, "Invalid JSON request body.", "MALFORMED_JSON") }; }
 }
-
-export function jsonError(status: number, error: string, code: string, extra: Record<string, unknown> = {}): Response {
-  return NextResponse.json({ ok: false, error, code, ...extra }, { status, headers: NO_STORE_HEADERS });
-}
-
-export function unavailableResponse(error?: unknown): Response {
-  if (error instanceof SiteContentDatabaseError && isMissingSiteContentSchema(error)) {
-    return jsonError(503, "Content service is not configured.", "CMS_NOT_CONFIGURED");
-  }
-  return jsonError(503, "Content service is temporarily unavailable.", "CMS_UNAVAILABLE");
-}
+export function jsonError(status: number, error: string, code: string, extra: Record<string, unknown> = {}) { return NextResponse.json({ ok: false, error, code, ...extra }, { status, headers: NO_STORE_HEADERS }); }
+export function unavailableResponse(error?: unknown) { return jsonError(503, error instanceof SiteContentDatabaseError && isMissingSiteContentSchema(error) ? "Content service is not configured." : "Content service is temporarily unavailable.", error instanceof SiteContentDatabaseError && isMissingSiteContentSchema(error) ? "CMS_NOT_CONFIGURED" : "CMS_UNAVAILABLE"); }

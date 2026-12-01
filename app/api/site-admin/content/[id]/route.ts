@@ -3,7 +3,7 @@ import { getContentEntry, isMissingSiteContentSchema, isUniqueConstraintError, p
 import { isValidSlug, validateContentData, validatePublicationWindow, validatePublishReadiness } from "../../../../../lib/site-content/validation.ts";
 import type { ContentAction, ContentPatch } from "../../../../../lib/site-content/repository.ts";
 import type { ContentData } from "../../../../../lib/site-content/types.ts";
-import { hasServiceConfiguration, jsonError, NO_STORE_HEADERS, parseJsonBody, requireOwner, unavailableResponse } from "../../_shared.ts";
+import { hasServiceConfiguration, jsonError, NO_STORE_HEADERS, parseJsonBody, requireContentStaff, unavailableResponse } from "../../_shared.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const ACTIONS = new Set<ContentAction>(["save", "publish", "archive", "unpublish", "restore"]);
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  const owner = await requireOwner(request);
+  const owner = await requireContentStaff(request, "draft", { mutation: true });
   if (!owner.authorized) return owner.response;
   if (!hasServiceConfiguration()) return unavailableResponse();
   const { id } = await context.params;
@@ -51,6 +51,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   try {
     const current = await getContentEntry(id);
     if (!current) return jsonError(404, "Content entry was not found.", "NOT_FOUND");
+    if (requestedAction === "restore" && current.status !== "archived") return jsonError(400, "Only archived entries can be restored to draft.", "INVALID_STATE");
     if (current.revision !== Number(body.revision)) return jsonError(409, "This content entry changed. Reload before saving.", "REVISION_CONFLICT", { revision: current.revision });
     if ("data" in body) {
       const issues = validateContentData(current.kind, body.data);
@@ -62,12 +63,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const mergedUnpublishAt = "unpublish_at" in patch ? patch.unpublish_at! : current.unpublish_at;
     const windowErrors = validatePublicationWindow(mergedPublishAt, mergedUnpublishAt);
     if (windowErrors.length) return jsonError(400, "Publication window needs correction.", "INVALID_WINDOW", { issues: windowErrors });
+    if (["publish", "archive", "unpublish"].includes(requestedAction)) {
+      if (owner.actor.role !== "owner" && owner.actor.role !== "publisher") return jsonError(403, "Publisher permission is required for this action.", "FORBIDDEN");
+    }
     if (requestedAction === "publish") {
       const issues = validatePublishReadiness(current.kind, mergedData);
       if (issues.length) return jsonError(400, "Entry is not ready to publish.", "PUBLISH_NOT_READY", { issues });
     }
 
-    const result = await patchContent(id, Number(body.revision), requestedAction, patch, owner.actorId);
+    const result = await patchContent(id, Number(body.revision), requestedAction, patch, owner.actor.user.id);
     if (result.conflict) return jsonError(409, "This content entry changed. Reload before saving.", "REVISION_CONFLICT");
     return NextResponse.json({ ok: true, entry: result.entry }, { headers: NO_STORE_HEADERS });
   } catch (error) {

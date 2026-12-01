@@ -27,6 +27,7 @@ describe("site-content validation", () => {
     assert.ok(validatePublishReadiness("member", memberWithoutIndividualDuties).some((issue) => issue.includes("actual individual responsibility")));
     assert.deepEqual(validatePublishReadiness("member", { ...memberWithoutIndividualDuties, responsibilities: ["Maintains the club's registration website"] }), []);
     assert.ok(validatePublishReadiness("event", { title: "Annual event", summary: "Event", location: "BATU", date: "Fall 2026" }).some((issue) => issue.includes("ISO date")));
+    assert.deepEqual(validatePublishReadiness("event", { title: "Undated brief", summary: "An approved brief without a confirmed schedule", category: "hackathon" }), []);
     assert.deepEqual(validatePublishReadiness("sponsor", { title: "Partner", category: "Venue", image: "/sponsors/logo.svg" }), []);
   });
 

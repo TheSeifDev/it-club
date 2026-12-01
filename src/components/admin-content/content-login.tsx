@@ -61,74 +61,89 @@ export function ContentLogin({ changePassword = false, requireCurrentPassword = 
     }
   }
 
-  const title = changePassword ? "Make this account yours." : "Behind the club.";
-  const titleWords = changePassword ? ["Make this", "account yours."] : ["Behind the", "/ club."];
+  const title = changePassword ? "Choose a new password." : "Shape the public story.";
+  const titleLines = changePassword ? ["Choose a new", "password."] : ["Shape the", "public story."];
   const intro = changePassword
-    ? "Set a new password before returning to the editorial workspace."
-    : "The editorial room for the people shaping what IT Club puts into the world.";
+    ? "Set a new password before returning to the content studio."
+    : "Sign in to shape what IT Club puts into the world.";
   const actionLabel = changePassword ? "Set password & enter" : "Enter the studio";
 
   return (
-    <main className={styles.loginPage} ref={pageRef} data-login-page>
+    <main className={`${styles.loginPage} site-root`} ref={pageRef} data-login-page>
       <header className={styles.loginHeader} data-login-reveal>
         <Link className={styles.brand} href="/" aria-label="IT Club home">
           <Image className={styles.brandLogo} src="/logo.webp" alt="IT Club" width={42} height={42} priority />
-          <span className={styles.brandName}>IT CLUB</span>
+          <span className={styles.brandName}><span>IT</span> <b>CLUB</b><small>BATU</small></span>
         </Link>
-        <div className={styles.headerMeta} aria-label="Workspace context">
-          <span>CONTENT STUDIO</span>
-          <span className={styles.headerRule} aria-hidden="true" />
-          <span>01 / ACCESS</span>
+        <div className={styles.headerContext} aria-label="Workspace context">
+          <span className={styles.contextDot} aria-hidden="true" />
+          <span>{changePassword ? "ACCOUNT ACCESS" : "CONTENT STUDIO"}</span>
         </div>
       </header>
 
       <div className={styles.composition}>
-        <section className={styles.statement} aria-labelledby="content-login-title">
-          <div className={styles.rail} aria-hidden="true" data-login-rail>
-            <span className={styles.railNumber}>01</span>
-            <span className={styles.railLine} />
-            <span className={styles.railLabel}>IT CLUB<br />EDITORIAL OPERATIONS</span>
-            <span className={styles.railLine} />
-            <span className={styles.railNumber}>24</span>
+        <section className={styles.hero} aria-labelledby="content-login-title">
+          <div className={styles.heroMedia} data-login-depth aria-hidden="true">
+            <Image src="/media/club-hero-poster.webp" alt="" fill priority sizes="(max-width: 820px) 100vw, 64vw" className={styles.heroImage} />
+            <span className={styles.heroShade} />
           </div>
 
-          <div className={styles.statementInner}>
+          <div className={styles.heroTop} data-login-reveal>
+            <span>IT Club / Alexandria</span>
+            <span className={styles.heroTopRight}>Curiosity deserves a community.</span>
+          </div>
+
+          <div className={styles.heroContent}>
+            <div className={styles.logoMark} data-login-reveal data-login-depth>
+              <Image src="/logo.webp" alt="" width={72} height={72} priority />
+              <span>IT Club<br /><small>student-led technology community</small></span>
+            </div>
             <p className={styles.eyebrow} data-login-reveal>
-              {changePassword ? (requireCurrentPassword ? "ACCOUNT / UPDATE CREDENTIALS" : "FIRST SIGN-IN / UPDATE CREDENTIALS") : "THE PEOPLE BEHIND THE STORY"}
+              {changePassword ? (requireCurrentPassword ? "Update your credentials" : "First sign-in") : "The people behind the story"}
             </p>
-            <h1 id="content-login-title" className={styles.title} data-login-title aria-label={title}>
-              {titleWords.map((line, index) => (
+            <h1 id="content-login-title" className={styles.title} aria-label={title}>
+              {titleLines.map((line, index) => (
                 <span className={styles.titleMask} key={line}>
                   <span className={styles.titleLine} data-login-title-line>
-                    {index === 1 && !changePassword ? <em>{line}</em> : line}
+                    {index === 1 ? <em>{line}</em> : line}
                   </span>
                 </span>
               ))}
             </h1>
             <p className={styles.intro} data-login-reveal>{intro}</p>
+            <div className={styles.chips} aria-label="IT Club values">
+              {[
+                ["Curiosity", "اسأل"],
+                ["Practice", "جرّب"],
+                ["Together", "معًا"],
+              ].map(([label, arabic]) => (
+                <span className={styles.chip} data-login-chip key={label}>
+                  <i aria-hidden="true" />
+                  <span>{label}</span>
+                  <small lang="ar" dir="rtl">{arabic}</small>
+                </span>
+              ))}
+            </div>
           </div>
 
-          <div className={styles.artType} data-login-art aria-hidden="true">
-            <span>IT</span>
-            <span>/</span>
-            <span>CLUB</span>
-          </div>
-
-          <div className={styles.statementFooter} data-login-reveal>
-            <span>MAKE ROOM<br />FOR A GOOD IDEA.</span>
-            <span lang="ar" dir="rtl">الحكاية تبدأ من هنا</span>
+          <div className={styles.heroFooter} data-login-reveal>
+            <span>Learn by doing. Build together. Share forward.</span>
+            <span lang="ar" dir="rtl">الفضول بداية. والفريق يكمل.</span>
           </div>
         </section>
 
         <section className={styles.formSurface} aria-labelledby="form-surface-title" data-login-form-surface>
-          <div className={styles.formTopline} data-login-reveal>
-            <span className={styles.surfaceIndex}>02</span>
-            <span>{changePassword ? "PASSWORD / REQUIRED" : "MEMBER ACCESS"}</span>
-          </div>
+          <div className={styles.formGlow} aria-hidden="true" />
           <div className={styles.formContent}>
-            <p className={styles.formKicker} data-login-reveal>{changePassword ? "YOUR NEXT EDIT" : "WELCOME BACK"}</p>
-            <h2 id="form-surface-title" data-login-reveal>{changePassword ? "Choose a password\nfor the room." : "Sign in to\nthe studio."}</h2>
-            <p className={styles.formIntro} data-login-reveal>{changePassword ? "A new password keeps this workspace moving with you." : "Use the details provided by the IT Club owner."}</p>
+            <div className={styles.formLead}>
+              <div className={styles.formBadge} data-login-reveal>
+                <span className={styles.contextDot} aria-hidden="true" />
+                <span>{changePassword ? "Password required" : "Member access"}</span>
+              </div>
+              <p className={styles.formKicker} data-login-reveal>{changePassword ? "Your next edit" : "Welcome back"}</p>
+              <h2 id="form-surface-title" data-login-reveal>{changePassword ? "Make this account yours." : "Enter the room."}</h2>
+              <p className={styles.formIntro} data-login-reveal>{changePassword ? "Your new password keeps this workspace moving with you." : "Use the details provided by the IT Club owner."}</p>
+            </div>
 
             {error && (
               <p className={styles.loginError} role="alert" data-login-reveal>
@@ -140,36 +155,36 @@ export function ContentLogin({ changePassword = false, requireCurrentPassword = 
             <form className={styles.loginForm} onSubmit={submit}>
               {!changePassword && (
                 <div className={styles.field} data-login-field>
-                  <label className={styles.fieldLabel} htmlFor="content-email"><span>01</span> Email address</label>
+                  <label className={styles.fieldLabel} htmlFor="content-email">Email address</label>
                   <input id="content-email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} className={styles.input} disabled={pending} />
                 </div>
               )}
 
               {changePassword && requireCurrentPassword && (
                 <div className={styles.field} data-login-field>
-                  <label className={styles.fieldLabel} htmlFor="current-password"><span>01</span> Current password</label>
+                  <label className={styles.fieldLabel} htmlFor="current-password">Current password</label>
                   <div className={styles.passwordField}>
                     <input id="current-password" type={showCurrentPassword ? "text" : "password"} autoComplete="current-password" maxLength={128} required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={styles.input} disabled={pending} />
                     <button className={styles.visibilityButton} type="button" onClick={() => setShowCurrentPassword((visible) => !visible)} aria-label={showCurrentPassword ? "Hide current password" : "Show current password"} aria-pressed={showCurrentPassword} disabled={pending}>
-                      {showCurrentPassword ? <EyeOff size={17} strokeWidth={1.6} /> : <Eye size={17} strokeWidth={1.6} />}
+                      {showCurrentPassword ? <EyeOff size={18} strokeWidth={1.6} /> : <Eye size={18} strokeWidth={1.6} />}
                     </button>
                   </div>
                 </div>
               )}
 
               <div className={styles.field} data-login-field>
-                <label className={styles.fieldLabel} htmlFor="content-password"><span>{changePassword && requireCurrentPassword ? "02" : changePassword ? "01" : "02"}</span> {changePassword ? "New password" : "Password"}</label>
+                <label className={styles.fieldLabel} htmlFor="content-password">{changePassword ? "New password" : "Password"}</label>
                 <div className={styles.passwordField}>
                   <input id="content-password" type={showPassword ? "text" : "password"} autoComplete={changePassword ? "new-password" : "current-password"} minLength={changePassword ? 12 : undefined} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} className={styles.input} disabled={pending} />
                   <button className={styles.visibilityButton} type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} disabled={pending}>
-                    {showPassword ? <EyeOff size={17} strokeWidth={1.6} /> : <Eye size={17} strokeWidth={1.6} />}
+                    {showPassword ? <EyeOff size={18} strokeWidth={1.6} /> : <Eye size={18} strokeWidth={1.6} />}
                   </button>
                 </div>
               </div>
 
               {changePassword && (
                 <div className={styles.field} data-login-field>
-                  <label className={styles.fieldLabel} htmlFor="confirm-password"><span>{requireCurrentPassword ? "03" : "02"}</span> Confirm new password</label>
+                  <label className={styles.fieldLabel} htmlFor="confirm-password">Confirm new password</label>
                   <input id="confirm-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={confirm} onChange={(event) => setConfirm(event.target.value)} className={styles.input} disabled={pending} />
                 </div>
               )}
@@ -181,19 +196,19 @@ export function ContentLogin({ changePassword = false, requireCurrentPassword = 
             </form>
 
             <p className={styles.formNote} data-login-reveal>
-              {changePassword ? "Your password is changed only after this form is accepted." : "Access is provisioned by the IT Club owner."}
+              {changePassword ? "Your password changes only after this form is accepted." : "Access is provisioned by the IT Club owner."}
             </p>
             <div className={styles.formBottom} data-login-reveal>
               <Link href={changePassword ? "/admin/login" : "/"}><ArrowLeft size={15} strokeWidth={1.5} /> {changePassword ? "Back to sign in" : "Back to IT Club"}</Link>
-              <span>NEON / PRIVATE WORKSPACE</span>
+              <span>Private workspace</span>
             </div>
           </div>
         </section>
       </div>
 
       <footer className={styles.loginFooter} data-login-reveal>
-        <span>IT CLUB · ALEXANDRIA, EGYPT</span>
-        <span>CONTENT STUDIO / 2026</span>
+        <span>IT Club · Alexandria, Egypt</span>
+        <span>Content studio / 2026</span>
       </footer>
     </main>
   );

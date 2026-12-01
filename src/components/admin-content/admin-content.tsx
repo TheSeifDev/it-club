@@ -42,6 +42,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import Image from "next/image";
 import { ContentLogin } from "./content-login";
 import type {
   ContentData,
@@ -325,7 +326,7 @@ async function fetchCollection(kind: ContentKind, offset: number, competition = 
 function ContentMark() {
   return (
     <div className={styles.brandMark} aria-hidden="true">
-      <span>IT</span><i>·</i>
+      <Image src="/logo.webp" alt="" width={38} height={38} priority />
     </div>
   );
 }
@@ -353,7 +354,7 @@ function Overview({
       <section className={styles.welcomePanel} data-dashboard-intro aria-labelledby="overview-heading">
         <div className={styles.welcomeCopy}>
           <span className={styles.eyebrow}><span className={styles.eyebrowDot} /> IT CLUB / CONTENT STUDIO</span>
-          <h2 id="overview-heading">Make the public site <em>feel alive.</em></h2>
+          <h2 id="overview-heading" data-dashboard-heading>Make the public site <em>feel alive.</em></h2>
           <p>Keep the people, work and moments behind IT Club clear, current and ready to publish.</p>
           <div className={styles.welcomeActions}>
             <button className={styles.buttonPrimary} onClick={() => onOpen("member")} type="button">
@@ -1133,8 +1134,8 @@ export function AdminContentConsole() {
   const currentEntriesLabel = section === "member" ? KIND_META[teamKind].plural : section === "competition" ? "Hackathons & competitions" : KIND_META[activeKind].plural;
 
   return (
-    <div className={`${styles.adminShell} ${sidebarCollapsed ? styles.isCollapsed : ""}`} data-admin-shell onKeyDown={handleKeyDown}>
-      <DashboardMotion sectionKey={`${section}:${teamKind}`} listKey={`${activeKind}:${page}:${statusFilter}:${search}`} editorOpen={selectedEntry !== undefined} />
+    <div className={`site-root ${styles.adminShell} ${sidebarCollapsed ? styles.isCollapsed : ""}`} data-admin-shell onKeyDown={handleKeyDown}>
+      <DashboardMotion sectionKey={`${section}:${teamKind}`} listKey={`${activeKind}:${page}:${statusFilter}:${entries.length}`} editorOpen={selectedEntry !== undefined} />
       <aside className={styles.sidebar} aria-label="CMS navigation">
         <div className={styles.brandBlock}>
           <ContentMark />
@@ -1170,7 +1171,7 @@ export function AdminContentConsole() {
         </header>
         <div className={styles.mainScroll}>
           <div className={styles.pageHeading}>
-            <div><span className={styles.pageEyebrow}>{section === "overview" ? "A PUBLIC SITE, MADE BY PEOPLE" : `${KIND_META[activeKind].number} / CONTENT MANAGEMENT`}</span><h1>{title}<span>.</span></h1><p>{section === "overview" ? "Manage the stories the world sees — and keep everything else safely in draft." : section === "member" ? "People, teams and the work they do together." : section === "competition" ? "Challenges, hackathons and competitions. Publish here to update the competition page." : KIND_META[activeKind].description}</p></div>
+            <div><span className={styles.pageEyebrow}>{section === "overview" ? "A PUBLIC SITE, MADE BY PEOPLE" : `${KIND_META[activeKind].number} / CONTENT MANAGEMENT`}</span><h1 data-dashboard-heading>{title}<span>.</span></h1><p>{section === "overview" ? "Manage the stories the world sees — and keep everything else safely in draft." : section === "member" ? "People, teams and the work they do together." : section === "competition" ? "Challenges, hackathons and competitions. Publish here to update the competition page." : KIND_META[activeKind].description}</p></div>
             {section !== "overview" && <button type="button" className={styles.buttonPrimary} onClick={() => { setSelectedEntry(null); setError(""); setNotice(""); }} disabled={!identity || configured !== true}><Plus size={16} /> New {section === "competition" ? "hackathon" : KIND_META[activeKind].label.toLowerCase()}</button>}
           </div>
           {notice && <div className={styles.noticeBar} role="status" aria-live="polite"><CheckCircle2 size={16} /><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15} /></button></div>}

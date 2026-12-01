@@ -375,3 +375,12 @@ Neon it-club schema + persistent login limiter applied. Owner seif.tanjiro@gmail
 
 ### Studio validation evidence
 TypeScript, focused ESLint, production build and 63/63 pure tests passed. Independent review found and closed missing account grids and login content-box overflow; parent corrected GSAP matchMedia conditions and CSS-module class composition. Desktop 1440px and phone 390px page checks returned zero horizontal document overflow; reduced-motion login kept title/form visible. A real temporary database-backed UI review account/session was removed immediately; no content was published or changed, real Owner remains password-change-required and zero sessions remain. New visual work stays in feat/editorial-content-studio for Preview review.
+
+## تصحيح الهوية — 1 ديسمبر 2026، 13:33
+- [x] Login وpassword change بنفس public pages الفعلية: dark/glass/Logo Teal/type/gutter/pills، دون paper panel أبيض أو branding مختلف، مع نموذج واضح ووظائف الدخول كما هي.
+- [x] Dashboard وAccess بنفس الهوية العامة: مساحة عملية مقروءة، قائمة/محرر ونماذج وأدوار/نشر محفوظة، وإزالة hero الأبيض والـmicrotype والزخرفة التحريرية المنفصلة.
+- [x] GSAP واضحة مرتبطة بهذه الهوية: masks/staggers/depth/navigation/editor transitions، مع cleanup/reduced-motion/mobile/keyboard وعدم إعادة الحركات أثناء الكتابة.
+- [ ] رفع التصحيح إلى فرع التصميم وPR #5 وفتح Preview؛ لا دمج أو نشر إنتاجي تلقائي.
+
+### دليل تصحيح الهوية العامة
+تستخدم الواجهات .site-root وثيم public الفعلي، والشعار والـhero poster الموجودين؛ لا paper أبيض. Login الهاتف390px يعرض email عند405px وsubmit في أول شاشة، وdocument overflow0 للـLogin/Dashboard/Access. reduced-motion يحتفظ بالنموذج، وفتح المحرر لا يعيد mask عنوان workspace (inset0)، والكتابة محفوظة دون replay أو أخطاء client. الحسابات تستخدم glass22px ونص13px وشعار حقيقي. أغلقت المراجعة دورة Context في GSAP وتنسيق Access وإعادة المشهد عند فتح editor. TypeScript وscoped ESLint وproduction build و63/63 pure tests نجحت؛ جلسات وحسابات QA المؤقتة أزيلت، ولم يُحفظ أو يُنشر محتوى اختبار.

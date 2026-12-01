@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ContentEntry } from "@/lib/site-content/types";
 import CommunityHero from "@/src/components/site/CommunityHero";
-import { CommunityBoards, LeadershipLineup, type BoardCard } from "@/src/components/site/CommunityBoards";
+import LeadershipSpotlight from "@/src/components/site/LeadershipSpotlight";
+import type { BoardCard } from "@/src/components/site/CommunityBoards";
 import CommunityDirectory from "@/src/components/site/CommunityDirectory";
 import { type CommunityPerson } from "@/src/components/site/CommunityPersonCard";
 import { communityBoards, communityMembers } from "@/src/components/site/community-content";
@@ -78,7 +79,9 @@ export default async function CommunityPage() {
   });
   const teams = cards.map((card) => ({ name: card.title, short: card.code, color: card.color }));
   const countWord = toWords[cards.length] ?? String(cards.length);
-  const directoryNumber = leadership.length ? "IV" : "III";
+  const clubHead = leadership.find((person) => /head/i.test(person.role) && !/vice/i.test(person.role));
+  const clubVice = leadership.find((person) => /vice\s*head/i.test(person.role));
+  const leaders = [clubHead, clubVice].filter((person): person is CommunityPerson => Boolean(person));
 
   return (
     <SiteFrame>
@@ -115,28 +118,25 @@ export default async function CommunityPage() {
           </div>
         </section>
 
-        {cards.length ? (
-          <section aria-labelledby="community-frame-title" className="pb-[clamp(70px,8vw,130px)]">
-            <div className={`${kit.gutter} pb-[clamp(36px,4vw,64px)]`}>
-              <ChapterRow number="II" label="In the frame" aside={<span className={`${kit.meta} max-[700px]:hidden`}>{String(cards.length).padStart(2, "0")} boards</span>} />
-              <MaskLines id="community-frame-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["Every board,", <em key="b">in the frame.</em>]} />
+        {leaders.length === 2 ? (
+          <section aria-labelledby="community-leadership-title" className="relative overflow-hidden py-[clamp(70px,8vw,130px)]">
+            <div className={kit.gutter}>
+              <ChapterRow number="II" label="Club leadership" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">قيادة النادي</p>} />
+              <div className="mt-[clamp(28px,3.4vw,52px)] grid grid-cols-[minmax(0,1fr)_minmax(240px,.36fr)] items-end gap-10 max-[900px]:grid-cols-1 max-[900px]:gap-6">
+                <MaskLines id="community-leadership-title" className={kit.h2} lines={["Leading,", <em key="b">together.</em>]} />
+                <p className={kit.lead} data-rise>The head and vice head of IT Club — the two people who set the direction, hold the boards together and keep the work moving.</p>
+              </div>
             </div>
-            <CommunityBoards boards={cards} />
-          </section>
-        ) : null}
-
-        {leadership.length ? (
-          <section aria-labelledby="community-leadership-title" className={`${kit.gutter} py-[clamp(70px,8vw,130px)]`}>
-            <ChapterRow number="III" label="Club leadership" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">قيادة النادي</p>} />
-            <MaskLines id="community-leadership-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["The people", <em key="b">setting the pace.</em>]} />
-            <div className="mt-[clamp(34px,4vw,60px)]"><LeadershipLineup people={leadership} /></div>
+            <div className={`${kit.gutter} mt-[clamp(50px,6vw,100px)]`}>
+              <LeadershipSpotlight head={leaders[0]} vice={leaders[1]} />
+            </div>
           </section>
         ) : null}
 
         {directoryMembers.length ? (
         <section id="community-directory" aria-labelledby="community-directory-title" className="scroll-mt-[var(--site-header-clearance,112px)] py-[clamp(70px,8vw,130px)]">
           <div className={kit.gutter}>
-            <ChapterRow number={directoryNumber} label="Who does what" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">دليل الأعضاء</p>} />
+            <ChapterRow number="III" label="Who does what" aside={<p className={`${kit.arabic} max-[700px]:hidden`} lang="ar" dir="rtl">دليل الأعضاء</p>} />
             <MaskLines id="community-directory-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["Know the people", <em key="b">behind the work.</em>]} />
           </div>
           {directoryMembers.length ? (

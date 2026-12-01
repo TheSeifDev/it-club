@@ -20,7 +20,7 @@ function Portrait({ figure, active }: { figure: Figure; active: boolean }) {
       data-spot-slide
       data-active={active ? "true" : "false"}
       aria-hidden={active ? undefined : true}
-      className="pointer-events-none absolute inset-0 flex items-end justify-center px-[6%] pt-[9%] pb-0"
+      className={`pointer-events-none absolute inset-0 flex items-end justify-center px-[6%] pt-[9%] pb-0 ${active ? "opacity-100" : "opacity-0"}`}
     >
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element

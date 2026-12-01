@@ -86,7 +86,7 @@ export const IT_CLUB_EVENTS: EventItem[] = [
       "The IT Club Annual Hackathon brings together ambitious university students for intensive collaborative building. Supported by official club sponsors and academic faculty at BATU, participating squads receive direct mentorship from senior engineers, compete in specialized tracks, and present their prototypes before an industry jury.",
     featured: true,
     coverImage: "/spotlight-stage.webp",
-    trackAffiliation: "All Tracks (IT, R&D, OC, PR, SM, HR)",
+    trackAffiliation: "All Tracks (IT, OC, PR, SM, HR)",
     accentColor: "#eaff00",
     highlights: [
       "48-hour continuous product hacking challenge",
@@ -161,7 +161,7 @@ export const IT_CLUB_EVENTS: EventItem[] = [
       "IT Club delegates and track heads attended the premier AI Summit MENA gathering in Cairo. Members participated in deep-dive technical sessions spanning AI in Tech & Infrastructure, LLMs in Production, and Creative Generative AI, returning to club workshops with practical insights and new ecosystem connections.",
     featured: true,
     coverImage: "/spotlight-stage.webp",
-    trackAffiliation: "Research & Development / IT",
+    trackAffiliation: "Information Technology",
     accentColor: "#18c8ed",
     highlights: [
       "Student delegation representing BATU across multi-track keynote stages",
@@ -222,7 +222,7 @@ export const IT_CLUB_EVENTS: EventItem[] = [
     arabicTitle: "مخيم عملي لإدارة المشاريع والتعاون التقني عبر Git و GitHub",
     category: "workshops",
     categoryLabel: "Workshops & Sessions",
-    role: "Organized by IT & R&D Committees",
+    role: "Organized by the IT Committee",
     date: "Hands-on Workshop",
     location: "BATU Tech Hub",
     shortDescription:
@@ -231,7 +231,7 @@ export const IT_CLUB_EVENTS: EventItem[] = [
       "An intensive technical workshop designed to prepare all club members for real-world software workflows, code review etiquette, git rebasing, and open-source collaboration hygiene.",
     featured: false,
     coverImage: "/spotlight-stage.webp",
-    trackAffiliation: "Information Technology & R&D",
+    trackAffiliation: "Information Technology",
     accentColor: "#9b7cff",
     highlights: [
       "Mastering interactive rebasing, merge conflict resolution, and branching models",

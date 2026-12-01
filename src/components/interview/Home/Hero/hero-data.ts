@@ -53,16 +53,12 @@ export const tracks: Track[] = [
     label: "Information Technology",
     color: "bg-cyan-400",
   },
-  {
-    label: "Research & Development",
-    color: "bg-violet-400",
-  },
 ];
 
 export const stats: Stat[] = [
   { value: "500+", label: "MEMBERS" },
   { value: "40+", label: "HEADS" },
-  { value: "6", label: "TRACKS" },
+  { value: "5", label: "TRACKS" },
   { value: "ALL", label: "DAYS" },
   { value: "BATU", label: "UNIVERSITY" },
 ];

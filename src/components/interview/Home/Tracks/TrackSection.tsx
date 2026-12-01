@@ -64,18 +64,6 @@ const tracks: Track[] = [
     color: "#18c8ed",
     background: "#061a20",
   },
-  {
-    id: "rnd",
-    number: "06",
-    title: "Research Development",
-    arabicTitle: "البحث والتطوير",
-    description:
-      "Exploring emerging technologies, experimenting with new ideas, and transforming research into practical projects and innovative solutions.",
-    arabicDescription:
-      "استكشاف التقنيات الحديثة وتجربة الأفكار الجديدة وتحويل البحث والمعرفة إلى مشاريع وحلول مبتكرة.",
-    color: "#9b7cff",
-    background: "#100b1d",
-  },
 ];
 
 const formatTitle = (title: string) => {

@@ -294,9 +294,6 @@ export function SpeakerApplicationSection() {
                       <option value="Social Media" className="bg-[#050708]">
                         Social Media & Content
                       </option>
-                      <option value="Research & Development" className="bg-[#050708]">
-                        Research & Development (R&amp;D)
-                      </option>
                       <option value="Human Resources" className="bg-[#050708]">
                         Human Resources (HR)
                       </option>

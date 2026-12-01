@@ -64,10 +64,6 @@ const trackLinks = [
     label: "Information Technology",
     href: "/tracks#it",
   },
-  {
-    label: "Research & Development",
-    href: "/tracks#rnd",
-  },
 ];
 
 const socialLinks = [

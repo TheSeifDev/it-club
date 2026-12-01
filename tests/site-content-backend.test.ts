@@ -42,7 +42,7 @@ describe("site-content seed and publication visibility", () => {
     const publicSeed = getCommittedPublicSeed(Date.parse("2026-11-18T00:00:00Z"));
     assert.deepEqual(publicSeed.members, []);
     assert.equal(publicSeed.events.length, 0);
-    assert.ok(publicSeed.tracks.length >= 6);
+    assert.ok(publicSeed.tracks.length >= 5);
     assert.deepEqual(publicSeed.sponsors.map((sponsor) => sponsor.slug).sort(), ["icealex", "wrkr"]);
     assert.ok(SITE_CONTENT_SEED.filter((entry) => entry.kind === "member").every((entry) => entry.status === "draft"));
   });

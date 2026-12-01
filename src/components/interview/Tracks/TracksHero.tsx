@@ -372,84 +372,6 @@ function ITIcon({ active, color }: { active: boolean; color: string }) {
   );
 }
 
-// Track 6: Research & Development (3D Quantum Atomic Orbitals & AI Synapse)
-function RNDIcon({ active, color }: { active: boolean; color: string }) {
-  return (
-    <div
-      className={`relative flex items-center justify-center transition-all duration-700 ${
-        active
-          ? "scale-110 drop-shadow-[0_0_18px_rgba(155,124,255,0.7)]"
-          : "scale-90 opacity-30"
-      }`}
-    >
-      <svg
-        viewBox="0 0 100 100"
-        className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20"
-        fill="none"
-      >
-        {/* Quantum Core */}
-        <circle
-          cx="50"
-          cy="50"
-          r="7"
-          fill={color}
-          className={active ? "animate-pulse" : ""}
-        />
-        {/* 3 Elliptical Orbital Rings */}
-        <ellipse
-          cx="50"
-          cy="50"
-          rx="36"
-          ry="14"
-          stroke={color}
-          strokeWidth="1.8"
-          transform="rotate(0 50 50)"
-        />
-        <ellipse
-          cx="50"
-          cy="50"
-          rx="36"
-          ry="14"
-          stroke={color}
-          strokeWidth="1.8"
-          transform="rotate(60 50 50)"
-        />
-        <ellipse
-          cx="50"
-          cy="50"
-          rx="36"
-          ry="14"
-          stroke={color}
-          strokeWidth="1.8"
-          transform="rotate(120 50 50)"
-        />
-        {/* Orbiting Quantum Particles */}
-        <circle
-          cx="86"
-          cy="50"
-          r="2.5"
-          fill={color}
-          opacity={active ? 1 : 0.4}
-        />
-        <circle
-          cx="32"
-          cy="20"
-          r="2.5"
-          fill={color}
-          opacity={active ? 1 : 0.4}
-        />
-        <circle
-          cx="68"
-          cy="80"
-          r="2.5"
-          fill={color}
-          opacity={active ? 1 : 0.4}
-        />
-      </svg>
-    </div>
-  );
-}
-
 const emptySubscribe = () => () => {};
 
 function useIsMounted() {
@@ -559,8 +481,6 @@ export default function TracksHero({
         return <OCIcon active={active} color={color} />;
       case 4:
         return <ITIcon active={active} color={color} />;
-      case 5:
-        return <RNDIcon active={active} color={color} />;
       default:
         return <HRIcon active={active} color={color} />;
     }

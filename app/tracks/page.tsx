@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IT_CLUB_TRACKS } from "@/src/components/interview/Tracks/tracks-data";
 import { getTrackTheme } from "@/lib/ui/track-theme";
+import { isRetiredEntry } from "@/lib/site-content/retired";
 import TracksExperience, {
   type ExhibitionBoard,
   type ExhibitionMember,
@@ -61,8 +62,12 @@ export default async function TracksPage() {
     );
   }
 
-  const published = publicTracks(content.tracks);
-  const boards = publicBoards(content.boards);
+  const published = publicTracks(content.tracks).filter(
+    (entry) => !isRetiredEntry([entry.slug, entry.data.title, entry.data.arabicTitle, entry.data.committee]),
+  );
+  const boards = publicBoards(content.boards).filter(
+    (entry) => !isRetiredEntry([entry.slug, entry.data.title, entry.data.committee]),
+  );
   const members = publicMembers(content.members);
 
   const tracks: ExhibitionTrack[] = published.map((entry) => {

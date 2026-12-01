@@ -26,6 +26,12 @@ The community page no longer renders the "In the frame" board section or the ful
 
 Directory cards now use a fixed-height media box with the portrait anchored bottom-centre, so every card shows the person at the same size and position instead of stretching to the card's text length.
 
+### Removed board index and retired R&D
+
+The community page no longer renders the board index with its hover preview card; the page now runs hero → leadership spotlight → people directory. The spotlight shows one portrait at a time (the inactive slide is hidden from first paint), so the two leaders never overlap.
+
+Research & Development is retired. `lib/site-content/retired.ts` exposes a shared matcher that the home page, `/tracks` and the community filters apply to published CMS entries, so a leftover `rnd` row cannot reappear publicly. The static track list, registration track list, legacy tracks page, footer links, speaker-application options, event copy and admin track tabs no longer offer it, and the two `rnd` entries in the isolated preview database were moved back to draft. Stored `rnd` values stay readable in historical records so old applications and evaluations do not break.
+
 ## Mandatory compression and persistence
 
 All new dashboard image uploads pass through server FFmpeg before a `content_media` insert. JPEG/PNG/WebP file signatures, dimensions and decoder output are checked. The server strips metadata, respects EXIF orientation, preserves aspect ratio, targets WebP, bounds quality/resolution iterations and rejects anything above **250 KiB** after compression. Normal inputs: maximum **4 MiB** to remain within the Vercel function request limit. Standard output bounds: 1280×1280, quality floor 60, 10-second subprocess timeout and 45-second overall processing deadline. The static FFmpeg executable is an npm dependency and explicitly included in Next output tracing.

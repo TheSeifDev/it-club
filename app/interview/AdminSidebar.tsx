@@ -21,7 +21,7 @@ import {
 import { TRACK_METADATA } from "../../lib/admin/transitions";
 import type { CommitteeTrack } from "../../lib/admin/types";
 
-const TRACKS: CommitteeTrack[] = ["hr", "pr", "sm", "oc", "it", "rnd"];
+const TRACKS: CommitteeTrack[] = ["hr", "pr", "sm", "oc", "it"];
 
 export interface AdminSidebarProps {
   userRole?: string;

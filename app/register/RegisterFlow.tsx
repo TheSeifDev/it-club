@@ -102,14 +102,6 @@ const tracks = [
     color: "#18c8ed",
     description: "Software engineering, web apps, infrastructure, systems, and tech bootcamps.",
   },
-  {
-    id: "rnd",
-    tag: "TRACK 06",
-    title: "Research & Development",
-    ar: "البحث والتطوير",
-    color: "#9b7cff",
-    description: "Emerging tech, technical research, competitive hackathons, and prototyping.",
-  },
 ];
 
 const steps = [

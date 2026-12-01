@@ -380,7 +380,7 @@ TypeScript, focused ESLint, production build and 63/63 pure tests passed. Indepe
 - [x] Login وpassword change بنفس public pages الفعلية: dark/glass/Logo Teal/type/gutter/pills، دون paper panel أبيض أو branding مختلف، مع نموذج واضح ووظائف الدخول كما هي.
 - [x] Dashboard وAccess بنفس الهوية العامة: مساحة عملية مقروءة، قائمة/محرر ونماذج وأدوار/نشر محفوظة، وإزالة hero الأبيض والـmicrotype والزخرفة التحريرية المنفصلة.
 - [x] GSAP واضحة مرتبطة بهذه الهوية: masks/staggers/depth/navigation/editor transitions، مع cleanup/reduced-motion/mobile/keyboard وعدم إعادة الحركات أثناء الكتابة.
-- [ ] رفع التصحيح إلى فرع التصميم وPR #5 وفتح Preview؛ لا دمج أو نشر إنتاجي تلقائي.
+- [x] رفع التصحيح إلى فرع التصميم وPR #5 وفتح Preview؛ لا دمج أو نشر إنتاجي تلقائي. بطاقة المعاينة تعرض commit cd41f8a، deployment dpl_HJXBcdVWhRCMfE4Nz9DNRVHZHg81.
 
 ### دليل تصحيح الهوية العامة
 تستخدم الواجهات .site-root وثيم public الفعلي، والشعار والـhero poster الموجودين؛ لا paper أبيض. Login الهاتف390px يعرض email عند405px وsubmit في أول شاشة، وdocument overflow0 للـLogin/Dashboard/Access. reduced-motion يحتفظ بالنموذج، وفتح المحرر لا يعيد mask عنوان workspace (inset0)، والكتابة محفوظة دون replay أو أخطاء client. الحسابات تستخدم glass22px ونص13px وشعار حقيقي. أغلقت المراجعة دورة Context في GSAP وتنسيق Access وإعادة المشهد عند فتح editor. TypeScript وscoped ESLint وproduction build و63/63 pure tests نجحت؛ جلسات وحسابات QA المؤقتة أزيلت، ولم يُحفظ أو يُنشر محتوى اختبار.

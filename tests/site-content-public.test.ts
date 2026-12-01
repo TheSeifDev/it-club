@@ -5,12 +5,7 @@ import { activeAnnouncements, formatEventDate, publicEventTimeline } from "../sr
 import { communityBoards, communityMembers } from "../src/components/site/community-content.ts";
 import type { ContentEntry } from "../lib/site-content/types.ts";
 
-const environmentKeys = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  "SUPABASE_URL",
-  "SUPABASE_PUBLISHABLE_KEY",
-] as const;
+const environmentKeys = ["CONTENT_DATABASE_URL"] as const;
 
 function communityFixture(
   kind: "member" | "board",
@@ -42,13 +37,13 @@ function communityFixture(
 const originalEnvironment = new Map(environmentKeys.map((key) => [key, process.env[key]]));
 const originalFetch = globalThis.fetch;
 
-function clearSupabaseEnvironment(): void {
+function clearContentEnvironment(): void {
   for (const key of environmentKeys) delete process.env[key];
 }
 
 describe("public content configuration behavior", () => {
   it("returns published non-person seed only when database configuration is absent", async () => {
-    clearSupabaseEnvironment();
+    clearContentEnvironment();
     const content = await getPublicSiteContent();
     assert.deepEqual(content.members, []);
     assert.ok(content.tracks.length > 0);
@@ -56,10 +51,9 @@ describe("public content configuration behavior", () => {
   });
 
   it("does not resurrect seed when configuration exists but the database read fails", async () => {
-    clearSupabaseEnvironment();
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://site-content-test.invalid";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
-    globalThis.fetch = async () => { throw new Error("simulated local fetch failure"); };
+    clearContentEnvironment();
+    // Invalid DSN fails before opening a socket, so pure tests never contact any DB.
+    process.env.CONTENT_DATABASE_URL = "not-a-valid-database-url";
     await assert.rejects(getPublicSiteContent(), SiteContentUnavailableError);
   });
 });

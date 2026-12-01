@@ -3,7 +3,8 @@ import { getOwnerSeed } from "../../../../lib/site-content/seed.ts";
 import { createContent, isMissingSiteContentSchema, isUniqueConstraintError, listContent } from "../../../../lib/site-content/repository.ts";
 import { isContentKind, isValidSlug, validateContentData, validatePublicationWindow } from "../../../../lib/site-content/validation.ts";
 import type { ContentData, ContentKind } from "../../../../lib/site-content/types.ts";
-import { hasServiceConfiguration, jsonError, NO_STORE_HEADERS, parseJsonBody, requireOwner, unavailableResponse } from "../_shared.ts";
+import { matchesEventType } from "../../../../lib/site-content/repository.ts";
+import { hasServiceConfiguration, jsonError, NO_STORE_HEADERS, parseJsonBody, requireContentStaff, unavailableResponse } from "../_shared.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,27 +17,29 @@ function positiveInteger(value: string | null, fallback: number, max: number): n
 }
 
 export async function GET(request: Request) {
-  const owner = await requireOwner(request);
+  const owner = await requireContentStaff(request, "read");
   if (!owner.authorized) return owner.response;
   const url = new URL(request.url);
   const kindValue = url.searchParams.get("kind");
   if (kindValue && !isContentKind(kindValue)) return jsonError(400, "Unknown content kind.", "INVALID_KIND");
+  const eventType = url.searchParams.get("event_type");
+  if (eventType && eventType !== "competition" && eventType !== "general") return jsonError(400, "Unknown event type.", "INVALID_EVENT_TYPE");
   const limit = positiveInteger(url.searchParams.get("limit"), 50, 100);
   const offset = positiveInteger(url.searchParams.get("offset"), 0, 100_000);
   if (limit === null || limit < 1 || offset === null) return jsonError(400, "Invalid pagination values.", "INVALID_PAGINATION");
   const kind = kindValue as ContentKind | null;
 
   if (!hasServiceConfiguration()) {
-    const entries = getOwnerSeed(kind ?? undefined);
+    const entries = getOwnerSeed(kind ?? undefined).filter((entry) => !eventType || kind !== "event" || matchesEventType(entry.data, eventType as "competition" | "general"));
     return NextResponse.json({ ok: true, entries: entries.slice(offset, offset + limit), total: entries.length, configured: false }, { headers: NO_STORE_HEADERS });
   }
 
   try {
-    const result = await listContent(kind ?? undefined, limit, offset);
+    const result = await listContent(kind ?? undefined, limit, offset, eventType as "competition" | "general" | null);
     return NextResponse.json({ ok: true, ...result, configured: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     if (isMissingSiteContentSchema(error)) {
-      const entries = getOwnerSeed(kind ?? undefined);
+      const entries = getOwnerSeed(kind ?? undefined).filter((entry) => !eventType || kind !== "event" || matchesEventType(entry.data, eventType as "competition" | "general"));
       return NextResponse.json({ ok: true, entries: entries.slice(offset, offset + limit), total: entries.length, configured: false }, { headers: NO_STORE_HEADERS });
     }
     return unavailableResponse(error);
@@ -44,7 +47,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const owner = await requireOwner(request);
+  const owner = await requireContentStaff(request, "draft", { mutation: true });
   if (!owner.authorized) return owner.response;
   if (!hasServiceConfiguration()) return unavailableResponse();
   const parsed = await parseJsonBody(request);
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
       publish_at: publishAt as string | null,
       unpublish_at: unpublishAt as string | null,
       data: value.data as ContentData,
-    }, owner.actorId);
+    }, owner.actor.user.id);
     return NextResponse.json({ ok: true, entry }, { status: 201, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (isUniqueConstraintError(error)) return jsonError(409, "An entry with this kind and slug already exists.", "DUPLICATE_SLUG");

@@ -1,6 +1,5 @@
-import { requireOwner } from "@/lib/auth/page-guard";
-
+import { requireContentStaffPage } from "@/lib/auth/content-page-guard";
 export default async function OwnerContentLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  await requireOwner({ loginPath: "/interview/login?mode=content", returnTo: "/admin" });
+  await requireContentStaffPage();
   return children;
 }

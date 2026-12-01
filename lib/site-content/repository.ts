@@ -1,164 +1,71 @@
-import { getServiceRoleClient } from "../auth/service-role.ts";
+import { randomUUID } from "node:crypto";
+import { query, withContentTransaction } from "../db/content.ts";
 import type { ContentData, ContentEntry, ContentKind, ContentStatus } from "./types.ts";
 import type { SiteContentSeed } from "./seed.ts";
 import { validatePublishReadiness } from "./validation.ts";
 
-const EDITOR_COLUMNS = "id,kind,slug,status,sort_order,featured,publish_at,unpublish_at,revision,draft_data,created_at,updated_at,site_content_publications(revision,published_at)";
-
-export interface ContentPatch {
-  slug?: string;
-  sort_order?: number;
-  featured?: boolean;
-  publish_at?: string | null;
-  unpublish_at?: string | null;
-  data?: ContentData;
-}
-
-export interface CreateContentInput {
-  kind: ContentKind;
-  slug: string;
-  sort_order: number;
-  featured: boolean;
-  publish_at: string | null;
-  unpublish_at: string | null;
-  data: ContentData;
-}
-
+export interface ContentPatch { slug?: string; sort_order?: number; featured?: boolean; publish_at?: string | null; unpublish_at?: string | null; data?: ContentData }
+export interface CreateContentInput { kind: ContentKind; slug: string; sort_order: number; featured: boolean; publish_at: string | null; unpublish_at: string | null; data: ContentData }
 export type ContentAction = "save" | "publish" | "archive" | "unpublish" | "restore";
+export type EventTypeFilter = "competition" | "general" | null;
 
-export function prepareSeedForImport(seed: readonly SiteContentSeed[]): SiteContentSeed[] {
-  return seed.map((item) => {
-    if (item.status === "published" && validatePublishReadiness(item.kind, item.data).length > 0) {
-      return { ...item, status: "draft" };
-    }
-    return item;
-  });
+export function prepareSeedForImport(seed: readonly SiteContentSeed[]): SiteContentSeed[] { return seed.map((item) => item.status === "published" && validatePublishReadiness(item.kind, item.data).length ? { ...item, status: "draft" } : item); }
+export class SiteContentDatabaseError extends Error { readonly code?: string; constructor(error: { message?: string; code?: string } | null = null) { super(error?.message ?? "Site content database operation failed."); this.name = "SiteContentDatabaseError"; this.code = error?.code; } }
+export function isMissingSiteContentSchema(error: unknown): boolean { return Boolean(error && typeof error === "object" && /relation .* does not exist|site_content|content_users|database/i.test(`${(error as Error).message ?? ""}`)); }
+export function isUniqueConstraintError(error: unknown): boolean { return Boolean(error && typeof error === "object" && ((error as { code?: string }).code === "23505")); }
+
+function timestamp(value: unknown): string { return value instanceof Date ? value.toISOString() : String(value); }
+function mapRow(row: Record<string, unknown>): ContentEntry {
+  const revision = Number(row.revision); const publishedRevision = row.published_revision == null ? null : Number(row.published_revision);
+  return { id: String(row.id), kind: row.kind as ContentKind, slug: String(row.slug), status: row.status as ContentStatus, sort_order: Number(row.sort_order), featured: Boolean(row.featured), publish_at: row.publish_at == null ? null : timestamp(row.publish_at), unpublish_at: row.unpublish_at == null ? null : timestamp(row.unpublish_at), revision, data: row.draft_data as ContentData, created_at: row.created_at == null ? null : timestamp(row.created_at), updated_at: row.updated_at == null ? null : timestamp(row.updated_at), published_at: row.published_at == null ? null : timestamp(row.published_at), published_revision: publishedRevision, has_unpublished_changes: publishedRevision != null && revision !== publishedRevision };
+}
+const SELECT = `e.id,e.kind,e.slug,e.status,e.sort_order,e.featured,e.publish_at,e.unpublish_at,e.revision,e.draft_data,e.created_at,e.updated_at,p.published_at,p.revision as published_revision`;
+export function matchesEventType(data: ContentData, eventType: EventTypeFilter): boolean { if (!eventType) return true; const category = typeof data.category === "string" ? data.category.trim().toLowerCase() : ""; const competition = ["hackathon", "hackathons", "competition", "competitions"].includes(category); return eventType === "competition" ? competition : !competition; }
+
+export async function listContent(kind: ContentKind | undefined, limit: number, offset: number, eventType: EventTypeFilter = null): Promise<{ entries: ContentEntry[]; total: number }> {
+  const values: unknown[] = []; const where: string[] = [];
+  if (kind) { values.push(kind); where.push(`e.kind = $${values.length}`); }
+  if (kind === "event" && eventType === "competition") { values.push(["hackathon", "hackathons", "competition", "competitions"]); where.push(`lower(btrim(e.draft_data->>'category')) = any($${values.length}::text[])`); }
+  if (kind === "event" && eventType === "general") { values.push(["hackathon", "hackathons", "competition", "competitions"]); where.push(`coalesce(lower(btrim(e.draft_data->>'category')),'') <> all($${values.length}::text[])`); }
+  const clause = where.length ? `where ${where.join(" and ")}` : "";
+  const count = await query<{ count: string }>(`select count(*)::text as count from site_content_entries e ${clause}`, values);
+  values.push(limit, offset);
+  const rows = await query<Record<string, unknown>>(`select ${SELECT} from site_content_entries e left join site_content_publications p on p.entry_id=e.id ${clause} order by e.sort_order,e.slug limit $${values.length - 1} offset $${values.length}`, values);
+  return { entries: rows.rows.map(mapRow), total: Number(count.rows[0]?.count ?? 0) };
 }
 
-export class SiteContentDatabaseError extends Error {
-  readonly code?: string;
-  constructor(error: { message?: string; code?: string } | null | undefined) {
-    super(error?.message ?? "Site content database operation failed.");
-    this.name = "SiteContentDatabaseError";
-    this.code = error?.code;
-  }
-}
-
-export function isMissingSiteContentSchema(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as { code?: string; message?: string; details?: string };
-  return ["42P01", "42703", "PGRST202", "PGRST204", "PGRST205"].includes(candidate.code ?? "") ||
-    /site_content_(?:entries|publications|audit|seed_import)|site_inquiries|schema cache/i.test(
-      `${candidate.message ?? ""} ${candidate.details ?? ""}`
-    );
-}
-
-export function isUniqueConstraintError(error: unknown): boolean {
-  return Boolean(error && typeof error === "object" && (error as { code?: string }).code === "23505");
-}
-
-function mapEditorRow(row: Record<string, unknown>): ContentEntry {
-  const relation = row.site_content_publications;
-  const publication = (Array.isArray(relation) ? relation[0] : relation) as { revision?: number; published_at?: string } | null | undefined;
-  const revision = Number(row.revision);
-  return {
-    id: String(row.id),
-    kind: row.kind as ContentKind,
-    slug: String(row.slug),
-    status: row.status as ContentStatus,
-    sort_order: Number(row.sort_order),
-    featured: Boolean(row.featured),
-    publish_at: row.publish_at == null ? null : String(row.publish_at),
-    unpublish_at: row.unpublish_at == null ? null : String(row.unpublish_at),
-    revision,
-    data: row.draft_data as ContentData,
-    created_at: row.created_at == null ? null : String(row.created_at),
-    updated_at: row.updated_at == null ? null : String(row.updated_at),
-    published_at: publication?.published_at ?? null,
-    published_revision: publication?.revision ?? null,
-    has_unpublished_changes: publication != null && revision !== publication.revision,
-  };
-}
-
-export async function listContent(kind: ContentKind | undefined, limit: number, offset: number): Promise<{ entries: ContentEntry[]; total: number }> {
-  const supabase = getServiceRoleClient();
-  let query = supabase.from("site_content_entries").select(EDITOR_COLUMNS, { count: "exact" });
-  if (kind) query = query.eq("kind", kind);
-  const { data, error, count } = await query
-    .order("sort_order", { ascending: true })
-    .order("slug", { ascending: true })
-    .range(offset, offset + limit - 1);
-  if (error) throw new SiteContentDatabaseError(error);
-  return { entries: (data ?? []).map((row) => mapEditorRow(row)), total: count ?? 0 };
-}
-
-export async function getContentEntry(id: string): Promise<ContentEntry | null> {
-  const supabase = getServiceRoleClient();
-  const { data, error } = await supabase
-    .from("site_content_entries")
-    .select(EDITOR_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new SiteContentDatabaseError(error);
-  return data ? mapEditorRow(data as Record<string, unknown>) : null;
-}
+export async function getContentEntry(id: string): Promise<ContentEntry | null> { const result = await query<Record<string, unknown>>(`select ${SELECT} from site_content_entries e left join site_content_publications p on p.entry_id=e.id where e.id=$1`, [id]); return result.rows[0] ? mapRow(result.rows[0]) : null; }
 
 export async function createContent(input: CreateContentInput, actorId: string): Promise<ContentEntry> {
-  const supabase = getServiceRoleClient();
-  const { data, error } = await supabase.rpc("site_content_create_entry", {
-    p_kind: input.kind,
-    p_slug: input.slug,
-    p_sort_order: input.sort_order,
-    p_featured: input.featured,
-    p_publish_at: input.publish_at,
-    p_unpublish_at: input.unpublish_at,
-    p_data: input.data,
-    p_user_id: actorId,
-  });
-  if (error) throw new SiteContentDatabaseError(error);
-  return mapEditorRow(data as Record<string, unknown>);
+  const id = randomUUID();
+  try {
+    await withContentTransaction(async (client) => {
+      await client.query(`insert into site_content_entries (id,kind,slug,status,sort_order,featured,publish_at,unpublish_at,revision,draft_data,created_by,updated_by) values ($1,$2,$3,'draft',$4,$5,$6,$7,1,$8,$9,$9)`, [id,input.kind,input.slug,input.sort_order,input.featured,input.publish_at,input.unpublish_at,input.data,actorId]);
+      await client.query(`insert into site_content_audit (entry_id,actor_id,kind,action,to_revision,details) values ($1,$2,$3,'create',1,$4)`, [id,actorId,input.kind,JSON.stringify({ slug: input.slug })]);
+    });
+  } catch (error) { throw new SiteContentDatabaseError(error as { message?: string; code?: string }); }
+  return (await getContentEntry(id))!;
 }
 
-export async function patchContent(
-  id: string,
-  revision: number,
-  action: ContentAction,
-  patch: ContentPatch,
-  actorId: string
-): Promise<{ entry: ContentEntry | null; conflict: boolean }> {
-  const supabase = getServiceRoleClient();
-  const { data, error } = await supabase.rpc("site_content_update_entry", {
-    p_id: id,
-    p_revision: revision,
-    p_action: action,
-    p_patch: patch,
-    p_user_id: actorId,
-  });
-  if (error) throw new SiteContentDatabaseError(error);
-  if (data?.conflict === true) return { entry: null, conflict: true };
-  const entry = await getContentEntry(id);
-  return { entry: entry ?? mapEditorRow(data as Record<string, unknown>), conflict: false };
+export async function patchContent(id: string, revision: number, action: ContentAction, patch: ContentPatch, actorId: string): Promise<{ entry: ContentEntry | null; conflict: boolean }> {
+  try {
+    const result = await withContentTransaction(async (client) => {
+      const current = await client.query<Record<string, unknown>>(`select * from site_content_entries where id=$1 for update`, [id]);
+      if (!current.rows[0] || Number(current.rows[0].revision) !== revision) return { conflict: true, entry: null };
+      const row = current.rows[0]; const nextRevision = revision + 1; const status = action === "publish" ? "published" : action === "archive" ? "archived" : action === "unpublish" || action === "restore" ? "draft" : row.status;
+      const slug = patch.slug ?? row.slug, sortOrder = patch.sort_order ?? row.sort_order, featured = patch.featured ?? row.featured, publishAt = patch.publish_at === undefined ? row.publish_at : patch.publish_at, unpublishAt = patch.unpublish_at === undefined ? row.unpublish_at : patch.unpublish_at, data = patch.data ?? row.draft_data;
+      await client.query(`update site_content_entries set slug=$2,sort_order=$3,featured=$4,publish_at=$5,unpublish_at=$6,draft_data=$7,status=$8,revision=$9,updated_by=$10,updated_at=now() where id=$1`, [id,slug,sortOrder,featured,publishAt,unpublishAt,data,status,nextRevision,actorId]);
+      if (action === "publish") await client.query(`insert into site_content_publications (entry_id,kind,slug,sort_order,featured,publish_at,unpublish_at,revision,data) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (entry_id) do update set kind=excluded.kind,slug=excluded.slug,sort_order=excluded.sort_order,featured=excluded.featured,publish_at=excluded.publish_at,unpublish_at=excluded.unpublish_at,revision=excluded.revision,data=excluded.data,published_at=now()`, [id,row.kind,slug,sortOrder,featured,publishAt,unpublishAt,nextRevision,data]);
+      if (action === "archive" || action === "unpublish") await client.query(`delete from site_content_publications where entry_id=$1`, [id]);
+      await client.query(`insert into site_content_audit (entry_id,actor_id,kind,action,from_revision,to_revision,details) values ($1,$2,$3,$4,$5,$6,$7)`, [id,actorId,row.kind,action,revision,nextRevision,JSON.stringify({ slug })]);
+      return { conflict: false, entry: null };
+    });
+    return result.conflict ? result : { conflict: false, entry: await getContentEntry(id) };
+  } catch (error) { throw new SiteContentDatabaseError(error as { message?: string; code?: string }); }
 }
 
-export async function importSiteSeed(seed: readonly SiteContentSeed[], actorId: string): Promise<{ inserted: number; skipped: number }> {
-  const supabase = getServiceRoleClient();
-  const entries = prepareSeedForImport(seed).map((item) => ({
-    id: item.id,
-    seed_key: item.seed_key,
-    kind: item.kind,
-    slug: item.slug,
-    status: item.status,
-    sort_order: item.sort_order,
-    featured: item.featured,
-    publish_at: item.publish_at,
-    unpublish_at: item.unpublish_at,
-    revision: item.revision,
-    data: item.data,
-  }));
-  const { data, error } = await supabase.rpc("site_content_seed_import", {
-    p_entries: entries,
-    p_user_id: actorId,
-  });
-  if (error) throw new SiteContentDatabaseError(error);
-  return { inserted: Number(data?.inserted ?? 0), skipped: Number(data?.skipped ?? 0) };
+export async function importSiteSeed(seed: readonly SiteContentSeed[], actorId: string | null): Promise<{ inserted: number; skipped: number }> {
+  const prepared = prepareSeedForImport(seed); let inserted = 0; let skipped = 0;
+  await withContentTransaction(async (client) => { for (const item of prepared) { const result = await client.query(`insert into site_content_entries (id,kind,slug,status,sort_order,featured,publish_at,unpublish_at,revision,draft_data,seed_key,created_by,updated_by) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12) on conflict do nothing`, [item.id,item.kind,item.slug,item.status,item.sort_order,item.featured,item.publish_at,item.unpublish_at,item.revision,item.data,item.seed_key,actorId]); if (!result.rowCount) { skipped++; continue; } inserted++; if (item.status === "published") await client.query(`insert into site_content_publications (entry_id,kind,slug,sort_order,featured,publish_at,unpublish_at,revision,data) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict do nothing`, [item.id,item.kind,item.slug,item.sort_order,item.featured,item.publish_at,item.unpublish_at,item.revision,item.data]); await client.query(`insert into site_content_audit (entry_id,actor_id,kind,action,to_revision,details) values ($1,$2,$3,'seed_import',$4,$5)`, [item.id,actorId,item.kind,item.revision,JSON.stringify({ seed_key: item.seed_key })]); } });
+  return { inserted, skipped };
 }

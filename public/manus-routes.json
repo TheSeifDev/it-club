@@ -115,6 +115,18 @@
     {
       "path": "/tracks",
       "title": "tracks"
+    },
+    {
+      "path": "/admin/password",
+      "title": "Content password"
+    },
+    {
+      "path": "/admin/team",
+      "title": "Content team access"
+    },
+    {
+      "path": "/competitions",
+      "title": "Competitions & Hackathons"
     }
   ]
 }

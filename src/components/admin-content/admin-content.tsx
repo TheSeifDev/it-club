@@ -19,7 +19,6 @@ import {
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
-  LogIn,
   Megaphone,
   MonitorPlay,
   Newspaper,
@@ -35,7 +34,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -47,7 +46,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { createClient } from "../../../utils/supabase/client";
+import { ContentLogin } from "./content-login";
 import type {
   ContentData,
   ContentEntry,
@@ -105,7 +104,7 @@ type ConfirmIntent =
   | { action: "restore"; entry: EntryView }
   | { action: "seed" };
 
-type SectionKey = "overview" | "member" | "board" | "track" | "event" | "sponsor" | "announcement" | "page";
+type SectionKey = "competition" | "overview" | "member" | "board" | "track" | "event" | "sponsor" | "announcement" | "page";
 type StatusFilter = "all" | ContentStatus;
 
 const PAGE_SIZE = 50;
@@ -134,6 +133,7 @@ const NAV: Array<{ key: SectionKey; label: string; icon: typeof LayoutDashboard 
   { key: "member", label: "Team & Boards", icon: UsersRound },
   { key: "track", label: "Tracks", icon: Activity },
   { key: "event", label: "Events", icon: Clock3 },
+  { key: "competition", label: "Hackathons", icon: Sparkles },
   { key: "sponsor", label: "Sponsors", icon: Tag },
   { key: "announcement", label: "Announcements", icon: Megaphone },
   { key: "page", label: "Pages", icon: Newspaper },
@@ -303,9 +303,9 @@ async function readError(response: Response, purpose?: "read" | "save" | "upload
   return compactError(response.status, body, purpose);
 }
 
-async function fetchCollection(kind: ContentKind, offset: number): Promise<CollectionResult> {
+async function fetchCollection(kind: ContentKind, offset: number, competition = false): Promise<CollectionResult> {
   const response = await fetch(
-    `/api/site-admin/content?kind=${encodeURIComponent(kind)}&limit=${PAGE_SIZE}&offset=${offset}`,
+    `/api/site-admin/content?kind=${encodeURIComponent(kind)}&limit=${PAGE_SIZE}&offset=${offset}${competition ? "&event_type=competition" : ""}`,
     { method: "GET", cache: "no-store", headers: { Accept: "application/json" } },
   );
   if (!response.ok) throw new Error(await readError(response, "read"));
@@ -340,7 +340,9 @@ function Overview({
   summary,
   loading,
   onRefresh,
+  canManageTeam,
 }: {
+  canManageTeam: boolean;
   onOpen: (kind: ContentKind) => void;
   onSeed: () => void;
   configured: boolean | null;
@@ -378,10 +380,10 @@ function Overview({
         </div>
         <div className={styles.setupText}>
           <strong>{configured === true ? "Content storage connected" : configured === false ? "Read-only setup mode" : "Checking content setup"}</strong>
-          <span>{configured === true ? "Changes go through the owner-verified CMS service." : configured === false ? "The API is returning committed reference content. Nothing can be saved until the CMS database is configured." : "Checking the private content API; no content is written automatically."}</span>
+          <span>{configured === true ? "Changes go through the permission-verified content service." : configured === false ? "The API is returning committed reference content. Nothing can be saved until the CMS database is configured." : "Checking the private content API; no content is written automatically."}</span>
         </div>
         <div className={styles.setupActions}>
-          {configured === true ? (
+          {configured === true && canManageTeam ? (
             <button type="button" className={styles.buttonSubtle} onClick={onSeed}><Sparkles size={15} /> Import vetted seed</button>
           ) : configured === false ? (
             <button type="button" className={styles.buttonSubtleDisabled} disabled title="Database setup is required before importing seed records."><Sparkles size={15} /> Seed unavailable</button>
@@ -495,7 +497,7 @@ function ConfirmDialog({
       <section className={styles.confirmDialog} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
         <div className={styles.dialogIcon}>{intent.action === "archive" ? <Archive size={19} /> : intent.action === "unpublish" ? <EyeOff size={19} /> : intent.action === "seed" ? <Sparkles size={19} /> : <CheckCircle2 size={19} />}</div>
         <button type="button" className={styles.dialogClose} onClick={onCancel} aria-label="Close confirmation" disabled={pending}><X size={17} /></button>
-        <span className={styles.dialogKicker}>OWNER ACTION / CONFIRM</span>
+        <span className={styles.dialogKicker}>CONTENT ACTION / CONFIRM</span>
         <h2 id="confirm-title">{title}</h2>
         <p id="confirm-description">{description}</p>
         <div className={styles.confirmSummary}>
@@ -549,6 +551,8 @@ function ContentEditor({
   kind,
   entry,
   readOnly,
+  canPublish,
+  competition,
   uploading,
   onUpload,
   onClose,
@@ -563,6 +567,8 @@ function ContentEditor({
   kind: ContentKind;
   entry: EntryView | null;
   readOnly: boolean;
+  canPublish: boolean;
+  competition: boolean;
   uploading: boolean;
   onUpload: (file: File) => Promise<string>;
   onClose: () => void;
@@ -574,7 +580,7 @@ function ContentEditor({
   onPreview: (form: FormModel) => void;
   onConflictReload: () => void;
 }) {
-  const [form, setForm] = useState(() => formFromEntry(entry));
+  const [form, setForm] = useState(() => { const form = formFromEntry(entry); return !entry && competition ? { ...form, category: "hackathon" } : form; });
   const [meta, setMeta] = useState<EntryMeta>(() => ({
     slug: entry?.slug ?? "",
     sortOrder: String(entry?.sort_order ?? 0),
@@ -673,7 +679,7 @@ function ContentEditor({
     onPublish(form, meta);
   };
 
-  const publishEnabled = !readOnly && Boolean(entry) && entry?.status !== "archived" && !saving;
+  const publishEnabled = canPublish && !readOnly && Boolean(entry) && entry?.status !== "archived" && !saving;
   const changed = entry ? JSON.stringify(form) !== JSON.stringify(formFromEntry(entry)) || meta.slug !== entry.slug || Number(meta.sortOrder) !== entry.sort_order || meta.featured !== entry.featured : false;
   return (
     <div className={styles.editorLayer} role="dialog" aria-modal="true" aria-labelledby="editor-heading">
@@ -717,7 +723,7 @@ function ContentEditor({
                       <textarea id="cms-summary" className={`${styles.input} ${styles.textareaCompact}`} value={form.summary} onChange={(event) => setField("summary", event.target.value)} rows={3} disabled={!canWrite} />
                     </Field>
                   </div>
-                  {(kind === "page" || kind === "announcement" || kind === "track" || kind === "board") && <div className={styles.fullField}>
+                  {(kind === "event" || kind === "page" || kind === "announcement" || kind === "track" || kind === "board") && <div className={styles.fullField}>
                     <Field label={kind === "page" ? "Page content" : "About this item"} htmlFor="cms-body" hint="Plain text; line breaks are preserved in the preview.">
                       <textarea id="cms-body" className={`${styles.input} ${styles.textareaBody}`} value={form.body} onChange={(event) => setField("body", event.target.value)} rows={8} disabled={!canWrite} />
                     </Field>
@@ -758,7 +764,7 @@ function ContentEditor({
                     <Field label="Date" htmlFor="cms-date"><input id="cms-date" type="date" className={styles.input} value={form.date} onChange={(event) => setField("date", event.target.value)} disabled={!canWrite} /></Field>
                     <Field label="Time" htmlFor="cms-time"><input id="cms-time" type="time" className={styles.input} value={form.time} onChange={(event) => setField("time", event.target.value)} disabled={!canWrite} /></Field>
                     <Field label="Location" htmlFor="cms-location"><input id="cms-location" className={styles.input} value={form.location} onChange={(event) => setField("location", event.target.value)} disabled={!canWrite} /></Field>
-                    <Field label="Category" htmlFor="cms-category"><input id="cms-category" className={styles.input} value={form.category} onChange={(event) => setField("category", event.target.value)} disabled={!canWrite} placeholder="Workshop, talk…" /></Field>
+                    <Field label="Event type" htmlFor="cms-category" hint="Hackathon and Competition entries also appear on /competitions."><select id="cms-category" className={styles.input} value={form.category} onChange={(event) => setField("category", event.target.value)} disabled={!canWrite}><option value="">Choose a type</option>{["hackathon", "competition", "workshop", "talk", "meetup", "other"].map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}{form.category && !["hackathon", "competition", "workshop", "talk", "meetup", "other"].includes(form.category) && <option value={form.category}>{form.category}</option>}</select></Field>
                   </> : <>
                     <Field label="Partnership category" htmlFor="cms-category"><input id="cms-category" className={styles.input} value={form.category} onChange={(event) => setField("category", event.target.value)} disabled={!canWrite} placeholder="Community partner…" /></Field>
                     <Field label="Contact email" htmlFor="cms-email"><input id="cms-email" type="email" className={styles.input} value={form.email} onChange={(event) => setField("email", event.target.value)} disabled={!canWrite} /></Field>
@@ -835,9 +841,9 @@ function ContentEditor({
           <footer className={styles.editorFooter}>
             <div className={styles.footerMeta}>{entry ? <><span className={`${styles.statusDot} ${statusClass(entry.status)}`} /> {niceStatus(entry.status)} · revision {entry.revision}</> : <><FilePlus2 size={14} /> New records are saved as drafts.</>}</div>
             <div className={styles.footerActions}>
-              {entry?.status === "published" && <button type="button" className={styles.buttonDangerQuiet} onClick={onUnpublish} disabled={!canWrite}><EyeOff size={14} /> Unpublish</button>}
-              {entry?.status === "archived" && <button type="button" className={styles.buttonSecondary} onClick={onRestore} disabled={!canWrite}><RefreshCw size={14} /> Restore as draft</button>}
-              {entry && entry.status !== "archived" && <button type="button" className={styles.buttonDangerQuiet} onClick={onArchive} disabled={!canWrite}><Archive size={14} /> Archive</button>}
+              {canPublish && entry?.status === "published" && <button type="button" className={styles.buttonDangerQuiet} onClick={onUnpublish} disabled={!canWrite}><EyeOff size={14} /> Unpublish</button>}
+              {canPublish && entry?.status === "archived" && <button type="button" className={styles.buttonSecondary} onClick={onRestore} disabled={!canWrite}><RefreshCw size={14} /> Restore as draft</button>}
+              {canPublish && entry && entry.status !== "archived" && <button type="button" className={styles.buttonDangerQuiet} onClick={onArchive} disabled={!canWrite}><Archive size={14} /> Archive</button>}
               {publishEnabled && <button type="button" className={styles.buttonPrimary} onClick={requestPublish} disabled={!canWrite}><CheckCircle2 size={15} /> Publish</button>}
               <button type="submit" className={styles.buttonSave} disabled={!canWrite}>{saving ? <LoaderCircle size={15} className={styles.spin} /> : <Check size={15} />}{saving ? "Saving…" : entry ? "Save changes" : "Save draft"}</button>
             </div>
@@ -849,6 +855,25 @@ function ContentEditor({
 }
 
 export function AdminContentConsole() {
+  const [error, setError] = useState("");
+  const [identity, setIdentity] = useState<{ role: string; canPublish: boolean; canManageTeam: boolean; user?: { email: string } } | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/site-admin/me", { cache: "no-store" }).then(async (response) => {
+      const data = await response.json();
+      if (!response.ok || !data.ok) { window.location.assign(data.passwordChangeRequired ? "/admin/password" : "/admin/login"); return; }
+      if (data.passwordChangeRequired) { window.location.assign("/admin/password"); return; }
+      if (mounted) setIdentity(data);
+    }).catch(() => { if (mounted) setError("Your session could not be verified. Refresh or sign in again."); });
+    return () => { mounted = false; };
+  }, []);
+  const canPublish = Boolean(identity?.canPublish);
+  const canManageTeam = Boolean(identity?.canManageTeam);
+  const signOut = async () => {
+    const response = await fetch("/api/site-admin/session", { method: "DELETE" });
+    if (response.ok) window.location.assign("/admin/login");
+    else setError("Sign out could not be completed. Try again.");
+  };
   const [section, setSection] = useState<SectionKey>("overview");
   const [teamKind, setTeamKind] = useState<"member" | "board">("member");
   const [entries, setEntries] = useState<EntryView[]>([]);
@@ -859,7 +884,6 @@ export function AdminContentConsole() {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [summary, setSummary] = useState<Partial<Record<ContentKind, number>>>({});
   const [loading, startLoading] = useTransition();
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedEntry, setSelectedEntry] = useState<EntryView | null | undefined>(undefined);
   const [confirmIntent, setConfirmIntent] = useState<ConfirmIntent | null>(null);
@@ -869,13 +893,13 @@ export function AdminContentConsole() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [editorReloadToken, setEditorReloadToken] = useState(0);
   const [conflict, setConflict] = useState(false);
-  const activeKind: ContentKind = section === "member" ? teamKind : section === "overview" ? "member" : section;
+  const activeKind: ContentKind = section === "member" ? teamKind : section === "overview" ? "member" : section === "competition" ? "event" : section;
   const currentCollection = section !== "overview";
 
   const loadKind = useCallback(async (kind: ContentKind, nextPage = 0, quiet = false) => {
     if (!quiet) setError("");
     try {
-      const result = await fetchCollection(kind, nextPage * PAGE_SIZE);
+      const result = await fetchCollection(kind, nextPage * PAGE_SIZE, section === "competition");
       setEntries(result.entries);
       setTotal(result.total);
       setConfigured(result.configured);
@@ -886,7 +910,7 @@ export function AdminContentConsole() {
       if (!quiet) setError(caught instanceof Error ? caught.message : "The content list could not be loaded.");
       throw caught;
     }
-  }, []);
+  }, [section]);
 
   const refreshKind = useCallback((kind = activeKind, nextPage = page) => {
     startLoading(async () => {
@@ -1084,7 +1108,7 @@ export function AdminContentConsole() {
       return;
     }
     try {
-      const collection = await fetchCollection(activeKind, page * PAGE_SIZE);
+      const collection = await fetchCollection(activeKind, page * PAGE_SIZE, section === "competition");
       setEntries(collection.entries);
       setTotal(collection.total);
       setConfigured(collection.configured);
@@ -1109,7 +1133,7 @@ export function AdminContentConsole() {
   };
 
   const title = section === "overview" ? "Overview" : section === "member" ? "Team & Boards" : NAV.find((item) => item.key === section)?.label ?? "Content";
-  const currentEntriesLabel = section === "member" ? KIND_META[teamKind].plural : KIND_META[activeKind].plural;
+  const currentEntriesLabel = section === "member" ? KIND_META[teamKind].plural : section === "competition" ? "Hackathons & competitions" : KIND_META[activeKind].plural;
 
   return (
     <div className={`${styles.adminShell} ${sidebarCollapsed ? styles.isCollapsed : ""}`} onKeyDown={handleKeyDown}>
@@ -1119,7 +1143,7 @@ export function AdminContentConsole() {
           <div className={styles.brandText}><strong>IT CLUB</strong><span>CONTENT STUDIO</span></div>
           <button type="button" className={styles.collapseButton} onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"} title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}>{sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button>
         </div>
-        <div className={styles.workspaceLabel}><span>WORKSPACE</span><i>OWNER ONLY</i></div>
+        <div className={styles.workspaceLabel}><span>WORKSPACE</span><i>{identity?.role.toUpperCase() ?? "VERIFYING"}</i></div>
         <nav className={styles.navList}>
           {NAV.map(({ key, label, icon: Icon }) => {
             const active = key === "member" ? section === "member" : key === section;
@@ -1128,6 +1152,8 @@ export function AdminContentConsole() {
             </button>;
           })}
         </nav>
+        {canManageTeam && <a href="/admin/team" className={styles.navLink}><LockKeyhole size={17} /><span className={styles.navLabel}>Access & accounts</span></a>}
+        <a href="/" className={styles.navLink} target="_blank" rel="noreferrer"><ArrowUpRight size={17} /><span className={styles.navLabel}>View public site</span></a>
         <div className={styles.sidebarBottom}>
           <div className={styles.sidebarRule} />
           <span className={styles.workspaceLabel}>CONTENT ONLY · NO INTERVIEW DATA</span>
@@ -1140,20 +1166,20 @@ export function AdminContentConsole() {
         <header className={styles.topbar}>
           <div className={styles.breadcrumb}><span>IT CLUB</span><ChevronRight size={13} /><span>CONTENT STUDIO</span><ChevronRight size={13} /><strong>{title.toUpperCase()}</strong></div>
           <div className={styles.topbarRight}>
-            <span className={styles.secureSession}><span /> OWNER SESSION</span>
-            <a href="/auth/signout" className={styles.signOutLink} aria-label="Sign out">Sign out <ArrowUpRight size={13} /></a>
+            <span className={styles.secureSession}><span /> {identity?.role.toUpperCase() ?? "VERIFYING"} SESSION</span>
+            <button type="button" onClick={() => void signOut()} className={styles.signOutLink} aria-label="Sign out">Sign out <ArrowUpRight size={13} /></button>
           </div>
         </header>
         <div className={styles.mainScroll}>
           <div className={styles.pageHeading}>
-            <div><span className={styles.pageEyebrow}>{section === "overview" ? "A PUBLIC SITE, MADE BY PEOPLE" : `${KIND_META[activeKind].number} / CONTENT MANAGEMENT`}</span><h1>{title}<span>.</span></h1><p>{section === "overview" ? "Manage the stories the world sees — and keep everything else safely in draft." : section === "member" ? "People, teams and the work they do together." : KIND_META[activeKind].description}</p></div>
-            {section !== "overview" && <button type="button" className={styles.buttonPrimary} onClick={() => { setSelectedEntry(null); setError(""); setNotice(""); }}><Plus size={16} /> New {KIND_META[activeKind].label.toLowerCase()}</button>}
+            <div><span className={styles.pageEyebrow}>{section === "overview" ? "A PUBLIC SITE, MADE BY PEOPLE" : `${KIND_META[activeKind].number} / CONTENT MANAGEMENT`}</span><h1>{title}<span>.</span></h1><p>{section === "overview" ? "Manage the stories the world sees — and keep everything else safely in draft." : section === "member" ? "People, teams and the work they do together." : section === "competition" ? "Challenges, hackathons and competitions. Publish here to update the competition page." : KIND_META[activeKind].description}</p></div>
+            {section !== "overview" && <button type="button" className={styles.buttonPrimary} onClick={() => { setSelectedEntry(null); setError(""); setNotice(""); }} disabled={!identity || configured !== true}><Plus size={16} /> New {section === "competition" ? "hackathon" : KIND_META[activeKind].label.toLowerCase()}</button>}
           </div>
           {notice && <div className={styles.noticeBar} role="status" aria-live="polite"><CheckCircle2 size={16} /><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}><X size={15} /></button></div>}
           {error && <div className={styles.errorBar} role="alert" aria-live="assertive"><AlertCircle size={16} /><span>{error}</span><button type="button" aria-label="Dismiss error" onClick={() => setError("")}><X size={15} /></button></div>}
           {conflict && <div className={styles.conflictBar} role="alert"><div><strong>Newer revision detected.</strong><span>We kept your unsaved values. Reloading replaces them with the latest version.</span></div><button className={styles.buttonSecondary} type="button" onClick={() => void reloadConflict()}><RefreshCw size={14} /> Reload latest</button></div>}
 
-          {section === "overview" ? <Overview onOpen={openKind} onSeed={() => setConfirmIntent({ action: "seed" })} configured={configured} summary={summary} loading={summaryLoading} onRefresh={() => void loadSummary()} /> : <>
+          {section === "overview" ? <Overview onOpen={openKind} onSeed={() => setConfirmIntent({ action: "seed" })} configured={configured} summary={summary} loading={summaryLoading} onRefresh={() => void loadSummary()} canManageTeam={canManageTeam} /> : <>
             {section === "member" && <div className={styles.teamSwitch} role="tablist" aria-label="Choose team content type">
               <button type="button" role="tab" aria-selected={teamKind === "member"} onClick={() => { setTeamKind("member"); setPage(0); setSearch(""); }}><UsersRound size={14} /> Members</button>
               <button type="button" role="tab" aria-selected={teamKind === "board"} onClick={() => { setTeamKind("board"); setPage(0); setSearch(""); }}><LayoutDashboard size={14} /> Boards & committees</button>
@@ -1194,7 +1220,7 @@ export function AdminContentConsole() {
               </footer>
             </section>
           </>}
-          <footer className={styles.pageFooter}><span>IT CLUB · CONTENT STUDIO</span><span>PUBLIC CONTENT ONLY <i /> OWNER VERIFIED</span></footer>
+          <footer className={styles.pageFooter}><span>IT CLUB · CONTENT STUDIO</span><span>PUBLIC CONTENT ONLY <i /> ACCESS VERIFIED</span></footer>
         </div>
       </main>
 
@@ -1202,7 +1228,9 @@ export function AdminContentConsole() {
         key={`${selectedEntry?.id ?? `new-${activeKind}`}-${editorReloadToken}`}
         kind={activeKind}
         entry={selectedEntry}
-        readOnly={configured === false}
+        readOnly={configured !== true || !identity}
+        canPublish={canPublish}
+        competition={section === "competition"}
         uploading={uploading}
         onUpload={uploadImage}
         onClose={closeEditor}
@@ -1233,9 +1261,9 @@ export function AdminContentConsole() {
 
       {preview && <div className={styles.previewModalScrim} onMouseDown={(event) => { if (event.target === event.currentTarget) setPreview(null); }}>
         <section className={styles.previewDialog} role="dialog" aria-modal="true" aria-labelledby="preview-heading">
-          <header className={styles.previewDialogHeader}><div><span className={styles.dialogKicker}>PRIVATE OWNER VIEW</span><h2 id="preview-heading">Site preview</h2></div><button type="button" className={styles.iconButton} onClick={() => setPreview(null)} aria-label="Close preview"><X size={17} /></button></header>
+          <header className={styles.previewDialogHeader}><div><span className={styles.dialogKicker}>PRIVATE STUDIO VIEW</span><h2 id="preview-heading">Site preview</h2></div><button type="button" className={styles.iconButton} onClick={() => setPreview(null)} aria-label="Close preview"><X size={17} /></button></header>
           <div className={styles.previewDevice}><div className={styles.previewBrowser}><span /><span /><span /><small>itclub.one / {preview.entry?.slug || makeSlug(preview.form.title) || "new-content"}</small></div><ContentPreview entry={preview.entry} model={preview.form} kind={preview.kind} /></div>
-          <footer className={styles.previewDialogFooter}><p><ShieldCheck size={14} /> Owner-only preview · no public query parameter or preview bypass.</p><button type="button" className={styles.buttonSecondary} onClick={() => setPreview(null)}>Close preview</button></footer>
+          <footer className={styles.previewDialogFooter}><p><ShieldCheck size={14} /> Private studio preview · no public query parameter or preview bypass.</p><button type="button" className={styles.buttonSecondary} onClick={() => setPreview(null)}>Close preview</button></footer>
         </section>
       </div>}
 
@@ -1244,115 +1272,4 @@ export function AdminContentConsole() {
   );
 }
 
-function OwnerLoginUnavailable() {
-  return <main className={styles.loginPage}>
-    <div className={styles.loginGlow} aria-hidden="true" />
-    <section className={styles.loginCard}>
-      <div className={styles.loginBrand}><ContentMark /><div><strong>IT CLUB</strong><span>CONTENT STUDIO</span></div></div>
-      <span className={styles.loginKicker}>PRIVATE OWNER WORKSPACE</span>
-      <h1>Sign in to manage<br /><em>what the world sees.</em></h1>
-      <div className={styles.loginConfigNotice} role="status"><CircleHelp size={18} /><div><strong>Configuration not ready</strong><p>Owner sign-in is unavailable until the Supabase public URL and publishable key are configured. This private workspace has no demo account or preview access.</p></div></div>
-      <a href="/interview/login" className={styles.loginSecondaryLink}>Staff interview portal <ArrowUpRight size={14} /></a>
-    </section>
-    <div className={styles.loginFooter}><span>OWNER ACCESS ONLY</span><span>IT CLUB · BATU</span></div>
-  </main>;
-}
-
-export function OwnerLogin() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const configReady = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
-
-  if (!configReady) return <OwnerLoginUnavailable />;
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setFieldError("");
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFieldError("Enter a valid owner email address.");
-      return;
-    }
-    if (!password) {
-      setFieldError("Enter your password.");
-      return;
-    }
-    setPending(true);
-    try {
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) {
-        setError("Unable to sign in. Check your credentials and try again.");
-        setPending(false);
-        return;
-      }
-
-      const verification = await fetch("/api/auth/verify-staff", { method: "GET", cache: "no-store", headers: { Accept: "application/json" } });
-      if (!verification.ok) {
-        await supabase.auth.signOut();
-        setError(verification.status === 503
-          ? "Owner verification is not available because required configuration is missing. No CMS access was granted."
-          : "This account is not verified as an IT Club owner. Use the interview portal if you have staff access.");
-        setPending(false);
-        return;
-      }
-      const identity = await verification.json() as {
-        ok?: boolean;
-        role?: string;
-        passwordChangeRequired?: boolean;
-        isTempPasswordExpired?: boolean;
-      };
-      if (identity.role !== "owner") {
-        await supabase.auth.signOut();
-        setError("This account is not an IT Club owner. CMS access is restricted to owner accounts.");
-        setPending(false);
-        return;
-      }
-
-      if (identity.isTempPasswordExpired || identity.passwordChangeRequired) {
-        const query = new URLSearchParams({ next: "/admin" });
-        if (identity.isTempPasswordExpired) query.set("error", "expired");
-        router.replace(`/interview/change-password?${query.toString()}`);
-        router.refresh();
-        return;
-      }
-
-      // This owner-only login always returns to the CMS root; user-supplied next values are ignored.
-      router.replace("/admin");
-      router.refresh();
-    } catch {
-      setError("Sign-in could not be completed. Please retry when your connection is available.");
-      setPending(false);
-    }
-  };
-
-  return <main className={styles.loginPage}>
-    <div className={styles.loginGlow} aria-hidden="true" />
-    <div className={styles.loginRail}><span>BATU · A COMMUNITY IN MOTION</span><span>EST. IT CLUB</span></div>
-    <section className={styles.loginCard} aria-labelledby="owner-login-heading">
-      <div className={styles.loginBrand}><ContentMark /><div><strong>IT CLUB</strong><span>CONTENT STUDIO</span></div><span className={styles.ownerTag}><LockKeyhole size={12} /> OWNER ONLY</span></div>
-      <span className={styles.loginKicker}>PUBLIC SITE / MANAGEMENT</span>
-      <h1 id="owner-login-heading">Sign in to manage<br /><em>what the world sees.</em></h1>
-      <p className={styles.loginIntro}>A private space for the people responsible for the club’s public story.</p>
-      {error && <div className={styles.loginError} role="alert" aria-live="assertive"><AlertCircle size={16} /><span>{error}</span></div>}
-      <form className={styles.loginForm} onSubmit={(event) => void submit(event)} noValidate>
-        <Field label="Owner email" htmlFor="owner-email" error={fieldError && !email ? fieldError : undefined}>
-          <input id="owner-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className={styles.input} value={email} onChange={(event) => { setEmail(event.target.value); setFieldError(""); setError(""); }} disabled={pending} aria-invalid={Boolean(fieldError && !email)} />
-        </Field>
-        <Field label="Password" htmlFor="owner-password" error={fieldError && email && !password ? fieldError : undefined}>
-          <div className={styles.passwordField}><input id="owner-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" className={styles.input} value={password} onChange={(event) => { setPassword(event.target.value); setFieldError(""); setError(""); }} disabled={pending} aria-invalid={Boolean(fieldError && email && !password)} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} disabled={pending}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
-        </Field>
-        {fieldError && email && password && <div className={styles.loginFieldError} role="alert">{fieldError}</div>}
-        <button type="submit" className={styles.loginSubmit} disabled={pending}>{pending ? <LoaderCircle size={16} className={styles.spin} /> : <LogIn size={16} />}{pending ? "Verifying owner access…" : "Sign in securely"}<ArrowRight size={15} /></button>
-      </form>
-      <div className={styles.loginSecurity}><ShieldCheck size={15} /><span>Sign-in is verified against the staff database. Only the <strong>owner</strong> role can continue.</span></div>
-      <div className={styles.loginBottom}><a href="/interview/login">Need interview operations? Go to staff sign-in <ArrowUpRight size={13} /></a><span>No demo access · No public preview</span></div>
-    </section>
-    <div className={styles.loginFooter}><span>EDITORIAL SYSTEM · ENGLISH FIRST</span><span lang="ar" dir="rtl">فريق واحد، أثر أكبر</span><span>IT CLUB · BATU</span></div>
-  </main>;
-}
+export function OwnerLogin() { return <ContentLogin />; }

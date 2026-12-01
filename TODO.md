@@ -391,4 +391,7 @@ TypeScript, focused ESLint, production build and 63/63 pure tests passed. Indepe
 - [x] بطاقات أوسع للـsupervisor/head/vicehead/leader وصور متراكبة، وpopup الاسم والجملة والروابط المتاحة (portfolio/GitHub/LinkedIn/Instagram وغيرها)، متاحة للجوال والكيبورد.
 - [x] صور الشيت المحدد تُضغط داخل كود المشروع إلىWebP خفيف وتظهرfrontend مباشرة مع إدارة بيانات/صورة كل شخص منCMS؛ لا صورMB ولا نشر contactPII.
 - [x] رفع صور OC/المحتوى يمرFFmpeg قبلNeon، max250KiB بصيغةWebP، ورفض الملفات التي لا تحقق الحد؛ معالجة وأمان وخياراتupload حقيقية دونR2غيرمهيأ.
-- [ ] حفظ وتصحيح الاختبارات والصلاحيات وPreview على فرع العمل دون دمج إنتاجي تلقائي.
+- [x] حفظ وتصحيح الاختبارات والصلاحيات وPreview على فرع العمل دون دمج إنتاجي تلقائي.
+
+### دليل التنفيذ — أقسام وصور وأحداث
+حُفظت الميزات في commit c52fd60 على PR #5 فقط؛ Vercel Preview deployment 4hBz2N4pe3swM5Ua7t77k1WvQZ71 نجح. قاعدة Preview هي Neon branch مستقلة content-studio-preview؛ migrations003/004 واستيراد43شخص وStore هناك فقط، ومتغير Vercel Secret خاص بالفرع دون تغيير Production. صور32شخص بحجم16,012–241,352بايت (كلها≤250KiB)؛11بلا صورة متاحة، ولا جمل أو روابط اجتماعية مخترعة. نجح81pure tests و73HTTP checks مع إزالةfixtures، TypeScript وproduction build، وESLint دون أخطاء مع تحذيرين قديمين. فحص1440/390أكد no-sidebar/no-overflow وpopup portal/inert/Tab/Escape/focus restoration وOwner login/signout الفعلي. إطلاق الإنتاج يتطلب migrations003/004 على قاعدة المحتوى الإنتاجية واستيرادالبياناتالمراجعة بشكل صريح؛ لم يُدمجPR ولم يتغيرباسوردOwner أوlegacy recruitment.

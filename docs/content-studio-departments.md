@@ -47,3 +47,9 @@ Expanded isolated HTTP verification passed **73 checks**, adding PR sponsor allo
 ### Production merge prerequisite
 
 Before deploying this feature to production, apply additive migrations `003_departments.sql` and `004_content_media.sql` to the production **content** database, then deliberately import the reviewed leadership/Store baseline if desired. Production still uses its original Neon main branch. Do not point production at the isolated Preview branch and do not apply these migrations to recruitment Supabase. Existing non-owner accounts must receive an explicit department; until then they fail closed. The baseline import is idempotent and skips existing records rather than overwriting Owner edits. Passwords are not changed by either rollout script.
+
+Final local production build passed after the FFmpeg external-package and media UUID fixes. Commit `c52fd60846a6231d00b7a682943bf0b3c028e5e8` was pushed to `feat/editorial-content-studio` and [PR #5](https://github.com/TheSeifDev/it-club/pull/5) updated. This is a user-repository feature commit, not a Manus checkpoint or production publication.
+
+### Confirmed Vercel runtime
+
+Preview deployment `4hBz2N4pe3swM5Ua7t77k1WvQZ71` for feature commit `c52fd60` completed successfully. A focused same-origin API check on that actual Vercel Preview authenticated the unchanged real Owner (200), confirmed 43 CMS people, uploaded a test image through packaged FFmpeg (201), received `image/webp`, 900×1200, **82,408 bytes**, read the draft privately (200), signed out (200), then received anonymous404 for that unpublished media. The exact test media row was deleted from the guarded Preview database afterward. No test content was published, and production/recruitment were untouched.

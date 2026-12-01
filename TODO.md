@@ -371,7 +371,7 @@ Neon it-club schema + persistent login limiter applied. Owner seif.tanjiro@gmail
 - [x] Replace centered login card with full-bleed asymmetric editorial login and password-change composition matching the public site.
 - [x] Redesign admin and account management into an editorial content studio, preserving real roles, editing and publication workflows.
 - [x] Add purposeful GSAP entrance, navigation, collection and editor motion, scoped cleanup, keyboard/mobile access and prefers-reduced-motion support.
-- [ ] Configure Neon in existing Vercel hosting without changing recruitment settings; redeploy and open the actual Preview.
+- [x] Configure Neon in existing Vercel hosting without changing recruitment settings; redeploy and open the actual Preview. Production main is READY; visual Preview card opened for commit 0b8aa71 (PR #5), deployment dpl_7Ptc2QQzehgXAq5Z3CfZqoRQfD38.
 
 ### Studio validation evidence
 TypeScript, focused ESLint, production build and 63/63 pure tests passed. Independent review found and closed missing account grids and login content-box overflow; parent corrected GSAP matchMedia conditions and CSS-module class composition. Desktop 1440px and phone 390px page checks returned zero horizontal document overflow; reduced-motion login kept title/form visible. A real temporary database-backed UI review account/session was removed immediately; no content was published or changed, real Owner remains password-change-required and zero sessions remain. New visual work stays in feat/editorial-content-studio for Preview review.

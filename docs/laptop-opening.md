@@ -16,7 +16,9 @@ The first full-document visit to `/` in a tab/session opens on a very small, cen
 
 ## One-stage hero
 
-The hero is a single viewport-height composition: full-bleed film, the “IT Club” heading, introductory copy and actions. It scrolls away normally into the About section. There is no 250svh hero runway, sticky scroll stage, split/disappearing main heading or second “Curiosity deserves a community” statement overlay. The short supporting tagline can still rotate without replacing the main heading.
+The hero is a single viewport-height editorial composition, with a 620px minimum for short screens. The large central “IT Club” wordmark has been removed. “Build beyond / the classroom.” is left-aligned, with a small IT CLUB / BATU eyebrow, concise introduction and adjacent links to Community and Tracks. The full-bleed film has room on the right. A directional gradient protects text contrast and fades in during the final 0.7 seconds of the laptop zoom, so there is no sudden shading change at handoff. On phones the copy sits lower with a stronger bottom gradient, leaving the upper film visible. The footer carries the club identity, Arabic accent, About scroll link and desktop location.
+
+It scrolls away normally into About. There is no 250svh hero runway, sticky scroll stage, split/disappearing main heading, rotating tagline or second statement overlay. Entrance animation reveals two fixed headline lines, then description and actions. The existing video node, small logo-led laptop and 4.6-second zoom remain unchanged.
 
 ## Resilience and access
 

@@ -56,7 +56,7 @@ export function HomePreloader() {
       // Restore only properties owned by this opening, never the other scenes.
       if (film) gsap.set(film, { clearProps: "clipPath,visibility,opacity" });
       if (media) gsap.set(media, { clearProps: "transform,width,height" });
-      if (shade) gsap.set(shade, { opacity: motion.matches ? 1 : .25 });
+      if (shade) gsap.set(shade, { opacity: 1 });
       element.dataset.preloaderPhase = "done";
       html.classList.remove("itc-preloading", "itc-preloader-playing");
       inertTargets.forEach((target, index) => { target.inert = priorInert[index]; });
@@ -131,7 +131,7 @@ export function HomePreloader() {
             },
           }, CLICK_AT)
           .set(film, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, FULLSCREEN_AT)
-          .to(shade ?? [], { opacity: .25, duration: .5, ease: "none" }, FULLSCREEN_AT - .5)
+          .to(shade ?? [], { opacity: 1, duration: .7, ease: "none" }, FULLSCREEN_AT - .7)
           .set(element, { attr: { "data-preloader-phase": "fullscreen" } }, FULLSCREEN_AT)
           .to({}, { duration: .18 });
       }, element);

@@ -19,32 +19,19 @@ function setupHero(home: HTMLElement) {
   const action = hero.querySelector<HTMLElement>("[data-editorial-hero-action]");
   const scrollCue = hero.querySelector<HTMLElement>("[data-hero-scroll]");
   const video = hero.querySelector<HTMLElement>("[data-editorial-video]");
-  const rotator = Array.from(hero.querySelectorAll<HTMLElement>("[data-hero-rotator-line]"));
 
   // Entrance, held until the session preloader lifts.
   const preloading = document.documentElement.classList.contains("itc-preloading");
   const intro = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
-  if (lines.length) intro.fromTo(lines, { yPercent: 115, rotation: 4 }, { yPercent: 0, rotation: 0, duration: 1.4, stagger: .1 }, .05);
+  if (lines.length) intro.fromTo(lines, { yPercent: 110, rotation: .6 }, { yPercent: 0, rotation: 0, duration: 1.15, stagger: .09 }, .05);
   // The laptop has already revealed the same live video. Do not fade/restart it.
   if (video && !preloading) intro.fromTo(video, { scale: 1.05, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.2 }, 0);
   if (supports.length) intro.fromTo(supports, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 1, stagger: .08, ease: "power3.out" }, .45);
   if (action) intro.fromTo(action, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out" }, .6);
-  if (scrollCue) intro.fromTo(scrollCue.querySelector("i"), { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.inOut", repeat: -1, repeatDelay: .6, yoyo: true }, 1);
+  if (scrollCue) intro.to(scrollCue.querySelector("span"), { y: 4, duration: 1.3, ease: "sine.inOut", repeat: -1, yoyo: true }, 1);
   const play = () => intro.play();
   if (preloading) window.addEventListener(PRELOADER_EVENT, play, { once: true });
   else intro.play();
-
-  if (rotator.length > 1) {
-    gsap.set(rotator, { translate: "none", y: 0, yPercent: (index: number) => index === 0 ? 0 : 105 });
-    const cycle = gsap.timeline({ repeat: -1, delay: 2.4 });
-    rotator.forEach((line, index) => {
-      const next = rotator[(index + 1) % rotator.length];
-      const at = index * 2.8;
-      cycle.to(line, { yPercent: -105, duration: .8, ease: "power3.inOut" }, at)
-        .fromTo(next, { yPercent: 105 }, { yPercent: 0, duration: .8, ease: "power3.inOut", immediateRender: false }, at);
-    });
-    cycle.to({}, { duration: 2 });
-  }
 
   return () => window.removeEventListener(PRELOADER_EVENT, play);
 }

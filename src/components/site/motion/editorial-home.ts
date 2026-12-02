@@ -11,18 +11,13 @@ function scrollToY(top: number) {
   else window.scrollTo({ top, behavior: "instant" });
 }
 
-function setupHero(home: HTMLElement, compact: boolean) {
+function setupHero(home: HTMLElement) {
   const hero = home.querySelector<HTMLElement>("[data-editorial-hero]");
   if (!hero) return () => undefined;
-  const sticky = hero.querySelector<HTMLElement>("[data-hero-sticky]");
-  const shade = hero.querySelector<HTMLElement>("[data-hero-shade]");
-  const left = hero.querySelector<HTMLElement>('[data-hero-word="left"]');
-  const right = hero.querySelector<HTMLElement>('[data-hero-word="right"]');
   const lines = hero.querySelectorAll<HTMLElement>("[data-editorial-hero-line]");
   const supports = hero.querySelectorAll<HTMLElement>("[data-editorial-hero-support]");
   const action = hero.querySelector<HTMLElement>("[data-editorial-hero-action]");
   const scrollCue = hero.querySelector<HTMLElement>("[data-hero-scroll]");
-  const statementLines = hero.querySelectorAll<HTMLElement>("[data-hero-statement-line]");
   const video = hero.querySelector<HTMLElement>("[data-editorial-video]");
   const rotator = Array.from(hero.querySelectorAll<HTMLElement>("[data-hero-rotator-line]"));
 
@@ -51,39 +46,7 @@ function setupHero(home: HTMLElement, compact: boolean) {
     cycle.to({}, { duration: 2 });
   }
 
-  if (!sticky || !left || !right) {
-    return () => window.removeEventListener(PRELOADER_EVENT, play);
-  }
-
-  // Full-bleed from the opening onward; scroll moves the typography, not a tile.
-  hero.dataset.heroStage = "scroll";
-  const stage = gsap.timeline({
-    defaults: { ease: "none" },
-    scrollTrigger: {
-      id: "editorial-hero-stage",
-      trigger: hero,
-      start: "top top",
-      end: "bottom bottom",
-      scrub: compact ? .6 : 1,
-      invalidateOnRefresh: true,
-    },
-  });
-  stage
-    .to(left, { x: () => -window.innerWidth * (compact ? .5 : .36), opacity: 0, duration: .75, ease: "power2.in" }, .05)
-    .to(right, { x: () => window.innerWidth * (compact ? .5 : .36), opacity: 0, duration: .75, ease: "power2.in" }, .05)
-    .to(supports, { y: -30, opacity: 0, duration: .3, ease: "power1.in" }, 0)
-    .to(scrollCue, { opacity: 0, duration: .2 }, 0);
-  if (shade) stage.fromTo(shade, { opacity: .25 }, { opacity: 1, duration: .5 }, .45);
-  if (statementLines.length) {
-    gsap.set(statementLines, { yPercent: 115 });
-    stage.to(statementLines, { yPercent: 0, duration: .3, stagger: .08, ease: "power3.out" }, .78);
-  }
-  stage.to({}, { duration: .25 });
-
-  return () => {
-    window.removeEventListener(PRELOADER_EVENT, play);
-    hero.dataset.heroStage = "static";
-  };
+  return () => window.removeEventListener(PRELOADER_EVENT, play);
 }
 
 function setupAbout(home: HTMLElement) {
@@ -320,7 +283,7 @@ export function setupEditorialHome(root: HTMLElement, media: MotionMedia) {
     const compact = window.matchMedia("(max-width: 800px)").matches;
     // Creation order matches page order so ScrollTrigger refreshes pins top-down.
     const cleanups = [
-      setupHero(home, compact),
+      setupHero(home),
       setupAbout(home),
       setupTracks(home),
     ];

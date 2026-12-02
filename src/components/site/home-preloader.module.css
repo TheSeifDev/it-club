@@ -17,15 +17,15 @@
 .scene { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
 .laptop {
   position: absolute;
-  width: min(70vw, 740px, 112vh);
-  left: 50%; top: 46%;
+  width: clamp(130px, 18vw, 240px);
+  left: 50%; top: 48%;
   transform: translate(-50%, -50%);
   will-change: transform;
 }
 .lid {
   position: relative;
   padding: 1.4% 1.4% 3.6%;
-  border-radius: 20px 20px 5px 5px;
+  border-radius: 8px 8px 3px 3px;
   border: 1px solid #727a7c;
   background: transparent;
   box-shadow: 0 0 0 1px #090b0c, 0 24px 70px rgb(0 0 0 / 45%);
@@ -35,14 +35,14 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: max(4px, .9vw) solid #101517;
-  border-bottom-width: max(10px, 2.1vw);
+  border: clamp(2px, .55vw, 4px) solid #101517;
+  border-bottom-width: clamp(5px, 1vw, 9px);
   pointer-events: none;
 }
 .screen {
   position: relative;
   aspect-ratio: 16 / 10;
-  border-radius: 7px;
+  border-radius: 3px;
   box-shadow: 0 0 0 1px #020405;
 }
 .blackScreen {
@@ -58,27 +58,18 @@
   inset: 0;
   background: linear-gradient(135deg, rgb(255 255 255 / 3%), transparent 42%);
 }
-.terminal {
-  position: absolute;
-  left: 8%; top: 12%;
-  color: #52e8d1;
-  font: 400 clamp(8px, 1vw, 12px) / 1.9 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .04em;
-}
-.terminal span { display: block; }
-.terminal .muted { color: rgb(82 232 209 / 43%); }
 .bootMark {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: #e8f3f0;
+  display: grid;
+  place-items: center;
 }
-.bootMark strong { font-size: clamp(22px, 4.2vw, 52px); font-weight: 400; letter-spacing: -.07em; }
-.bootMark small { color: #819e96; font: 9px / 1.4 ui-monospace, monospace; letter-spacing: .2em; }
+.bootLogo {
+  width: 27%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgb(82 232 209 / 16%));
+}
 .notch {
   position: absolute;
   top: 1.4%; left: 44%;
@@ -87,19 +78,19 @@
   background: #111618;
   box-shadow: 0 1px 1px rgb(255 255 255 / 9%);
 }
-.notch::after { content: ""; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #263430; left: calc(50% - 2px); top: 4px; }
+.notch::after { content: ""; position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #263430; left: calc(50% - 1px); top: 1px; }
 .chin {
   position: absolute;
   bottom: 1.5%; left: 0; right: 0;
   color: #7c8586;
   text-align: center;
-  font-size: clamp(4px, .6vw, 7px);
+  font-size: clamp(2px, .25vw, 3px);
   letter-spacing: .22em;
 }
 .base {
   position: absolute;
   left: -10%; right: -10%; top: calc(100% - 1px);
-  height: 11%; min-height: 23px;
+  height: 11%; min-height: 8px;
   border-radius: 0 0 14px 14px;
   background: linear-gradient(#5c6466 0%, #262c2f 62%, #777e80 66%, #2b3033 76%, #121619 100%);
   clip-path: polygon(8.3% 0, 91.7% 0, 100% 67%, 99.5% 87%, 96.8% 100%, 3.2% 100%, .5% 87%, 0 67%);
@@ -139,7 +130,7 @@
   position: fixed;
   top: 0; left: 0;
   z-index: 10001;
-  width: 30px; height: 36px;
+  width: 24px; height: 29px;
   opacity: 0;
   pointer-events: none;
   filter: drop-shadow(0 3px 6px rgb(0 0 0 / 70%));
@@ -148,7 +139,7 @@
 .click {
   position: fixed;
   z-index: 10000;
-  width: 48px; height: 48px;
+  width: 36px; height: 36px;
   border-radius: 50%;
   border: 1px solid #52e8d1;
   box-shadow: 0 0 24px rgb(82 232 209 / 30%);
@@ -186,11 +177,7 @@
 :global(html.itc-preloading [data-site-cursor]) { visibility: hidden !important; }
 
 @media (max-width: 600px) {
-  .laptop { width: 78vw; top: 46%; }
-  .lid { border-radius: 12px 12px 3px 3px; }
-  .terminal { font-size: 7px; }
-  .bootMark { gap: 8px; }
-  .bootMark small { font-size: 7px; }
+  .laptop { width: 34vw; min-width: 114px; }
   .meta, .footer { font-size: 8px; letter-spacing: .1em; }
   .meta { top: 24px; }
   .footer { bottom: 24px; }

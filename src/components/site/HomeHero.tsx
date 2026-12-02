@@ -4,12 +4,11 @@ import { HeroVideo } from "./HeroVideo";
 /*
  * Baseline (no JS / reduced motion): a full-bleed film with the title, tagline
  * and actions readable on top. The laptop intro opens this exact film to the
- * viewport, so the scroll scene starts full-bleed rather than snapping to an
- * inline tile when the intro releases its fixed layer.
+ * viewport, so the hero remains full-bleed when the intro releases its layer.
  */
 const styles = {
-  root: "group/hero relative isolate h-[100svh] min-h-[620px] w-full bg-[var(--site-night)] text-[var(--site-ink)] data-[hero-stage=scroll]:h-[250svh]",
-  sticky: "sticky top-0 isolate h-[100svh] min-h-[620px] w-full overflow-hidden",
+  root: "group/hero relative isolate h-[100svh] w-full bg-[var(--site-night)] text-[var(--site-ink)]",
+  sticky: "relative isolate h-[100svh] w-full overflow-hidden",
   film: "absolute inset-0 -z-[2] overflow-hidden bg-[var(--site-night)]",
   media: "absolute inset-0 origin-[0_0] will-change-transform",
   shade: "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,transparent_0%,rgb(5_7_10_/_.35)_55%,rgb(5_7_10_/_.88)_100%),linear-gradient(0deg,rgb(5_7_10_/_.78),transparent_55%)]",
@@ -24,7 +23,6 @@ const styles = {
   actions: "flex items-center gap-6 max-[800px]:justify-between",
   join: "group/join relative isolate inline-flex min-h-[52px] items-center gap-4 overflow-hidden rounded-full bg-[var(--site-ink)] py-[6px] pr-[6px] pl-6 text-[.82rem] tracking-[-.03em] text-[var(--site-night)]! transition-colors duration-300 before:absolute before:inset-0 before:-z-[1] before:translate-y-full before:rounded-[inherit] before:bg-[var(--site-sky-ink)] before:transition-transform before:duration-500 before:ease-[cubic-bezier(.2,.8,.2,1)] hover:before:translate-y-0 motion-reduce:before:transition-none [&>span]:grid [&>span]:size-10 [&>span]:place-items-center [&>span]:rounded-full [&>span]:bg-[var(--site-night)] [&>span]:text-[1rem] [&>span]:text-[var(--site-ink)] [&>span]:transition-transform [&>span]:duration-500 hover:[&>span]:rotate-45 motion-reduce:hover:[&>span]:rotate-0",
   scroll: "inline-flex items-center gap-3 text-[.68rem] uppercase tracking-[.16em] text-[var(--site-copy)]! [&>i]:block [&>i]:h-px [&>i]:w-10 [&>i]:origin-left [&>i]:bg-[var(--site-sky-ink)] [&>i]:not-italic",
-  statement: "pointer-events-none absolute right-[var(--site-gutter)] bottom-[clamp(120px,22vh,230px)] left-[var(--site-gutter)] m-0 hidden text-[clamp(2.4rem,6.4vw,7.4rem)] font-normal leading-[.98] tracking-[-.075em] group-data-[hero-stage=scroll]/hero:block max-[800px]:bottom-[clamp(190px,30vh,260px)] [&>span]:block [&>span]:overflow-hidden [&>span]:pb-[.06em] [&>span>span]:block [&_em]:not-italic [&_em]:text-[var(--site-sky-ink)]",
 } as const;
 
 export type HeroPerson = {
@@ -39,7 +37,7 @@ const LINES = ["Learn by doing.", "Build together.", "Share forward."];
 export function HomeHero() {
   const year = new Date().getFullYear();
   return (
-    <section className={styles.root} id="home" data-editorial-hero data-hero-stage="static" aria-labelledby="home-hero-title">
+    <section className={styles.root} id="home" data-editorial-hero aria-labelledby="home-hero-title">
       <div className={styles.sticky} data-hero-sticky>
         <div className={styles.film} data-editorial-film>
           <div className={styles.media} data-hero-media>
@@ -55,14 +53,9 @@ export function HomeHero() {
         </div>
 
         <h1 id="home-hero-title" className={styles.title} aria-label="IT Club">
-          <span className={styles.word} data-hero-word="left"><span data-editorial-hero-line>IT</span></span>
-          <span className={styles.word} data-hero-word="right"><span data-editorial-hero-line>Club</span></span>
+          <span className={styles.word}><span data-editorial-hero-line>IT</span></span>
+          <span className={styles.word}><span data-editorial-hero-line>Club</span></span>
         </h1>
-
-        <p className={styles.statement} data-hero-statement aria-hidden="true">
-          <span><span data-hero-statement-line>Curiosity deserves</span></span>
-          <span><span data-hero-statement-line>a <em>community.</em></span></span>
-        </p>
 
         <div className={styles.bottom}>
           <div className={styles.intro} data-editorial-hero-support data-hero-intro>

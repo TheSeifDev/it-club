@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "./motion/gsap";
 import { openingGeometry } from "./motion/preloader-geometry";
@@ -7,10 +8,13 @@ import styles from "./home-preloader.module.css";
 
 export const PRELOADER_EVENT = "itc:preloader-done";
 export const PRELOADER_PLAY_EVENT = "itc:preloader-play";
-const SESSION_KEY = "itc-laptop-intro-v1";
+const SESSION_KEY = "itc-laptop-intro-v2";
+const CLICK_AT = 1.8;
+const ZOOM_DURATION = 4.6;
+const FULLSCREEN_AT = CLICK_AT + ZOOM_DURATION;
 
 /** CSS-first, home-only, once/session; a watchdog releases even late hydration. */
-const BOOT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{if(sessionStorage.getItem("${SESSION_KEY}"))return;sessionStorage.setItem("${SESSION_KEY}","1")}catch(e){}d.classList.add("itc-preloading");setTimeout(function(){if(d.classList.contains("itc-preloading")){d.classList.remove("itc-preloading","itc-preloader-playing");window.dispatchEvent(new Event("${PRELOADER_EVENT}"))}},6500)}catch(e){}})();`;
+const BOOT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{if(sessionStorage.getItem("${SESSION_KEY}"))return;sessionStorage.setItem("${SESSION_KEY}","1")}catch(e){}d.classList.add("itc-preloading");setTimeout(function(){if(d.classList.contains("itc-preloading")){d.classList.remove("itc-preloading","itc-preloader-playing");window.dispatchEvent(new Event("${PRELOADER_EVENT}"))}},10500)}catch(e){}})();`;
 
 export function PreloaderBoot() {
   return <script dangerouslySetInnerHTML={{ __html: BOOT }} />;
@@ -92,33 +96,32 @@ export function HomePreloader() {
           transformOrigin: `${rect.left + rect.width / 2 - laptopRect.left}px ${rect.top + rect.height / 2 - laptopRect.top}px`,
         });
         gsap.set(cursor, { x: viewport.width * .79, y: viewport.height * .8, opacity: 0 });
-        gsap.set(ring, { x: target.x - 24, y: target.y - 24, scale: .3, opacity: 0 });
+        gsap.set(ring, { x: target.x - 18, y: target.y - 18, scale: .3, opacity: 0 });
         timeline = gsap.timeline({ onComplete: finish });
         timeline
           .fromTo(laptop, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .65, ease: "power3.out" }, 0)
-          .fromTo("[data-laptop-terminal]", { opacity: 0 }, { opacity: 1, duration: .4, stagger: .12 }, .25)
-          .to(cursor, { opacity: 1, duration: .2 }, .75)
-          .to(cursor, { x: target.x, y: target.y, duration: .8, ease: "power3.inOut" }, .8)
-          .to(cursor, { scale: .82, duration: .1, ease: "power2.in" }, 1.6)
+          .to(cursor, { opacity: 1, duration: .2 }, .8)
+          .to(cursor, { x: target.x, y: target.y, duration: .9, ease: "power3.inOut" }, .85)
+          .to(cursor, { scale: .82, duration: .1, ease: "power2.in" }, CLICK_AT - .1)
           .call(() => {
             element.dataset.preloaderPhase = "opening";
             html.classList.add("itc-preloader-playing");
             // The real hero video starts in the same task as the simulated click.
             window.dispatchEvent(new Event(PRELOADER_PLAY_EVENT));
             void video.play().catch(() => undefined); // compressed poster remains on failure
-          }, [], 1.62)
-          .set(shade ?? [], { opacity: 0 }, 1.62)
-          .set(film, { visibility: "visible" }, 1.62)
-          .to(film, { opacity: 1, duration: .18, ease: "none" }, 1.62)
-          .to(black, { opacity: 0, duration: .18, ease: "none" }, 1.62)
-          .to(ring, { opacity: .8, scale: 1, duration: .18 }, 1.62)
-          .to(cursor, { scale: 1, duration: .14 }, 1.7)
-          .to(ring, { opacity: 0, scale: 1.6, duration: .4 }, 1.8)
-          .to(cursor, { opacity: 0, duration: .25 }, 1.85)
-          .to("[data-laptop-meta]", { opacity: 0, duration: .3 }, 1.62)
+          }, [], CLICK_AT)
+          .set(shade ?? [], { opacity: 0 }, CLICK_AT)
+          .set(film, { visibility: "visible" }, CLICK_AT)
+          .to(film, { opacity: 1, duration: .18, ease: "none" }, CLICK_AT)
+          .to(black, { opacity: 0, duration: .18, ease: "none" }, CLICK_AT)
+          .to(ring, { opacity: .8, scale: 1, duration: .18 }, CLICK_AT)
+          .to(cursor, { scale: 1, duration: .14 }, CLICK_AT + .08)
+          .to(ring, { opacity: 0, scale: 1.6, duration: .4 }, CLICK_AT + .18)
+          .to(cursor, { opacity: 0, duration: .25 }, CLICK_AT + .23)
+          .to("[data-laptop-meta]", { opacity: 0, duration: .3 }, CLICK_AT)
           // The bezel and live film enlarge together. The film is not duplicated.
           .to(laptop, {
-            ...geometry.device, duration: 1.65, ease: "power3.inOut",
+            ...geometry.device, duration: ZOOM_DURATION, ease: "power2.inOut",
             onUpdate: () => {
               const display = screen.getBoundingClientRect();
               // Track the actual bezel on every frame, including portrait phones.
@@ -126,10 +129,10 @@ export function HomePreloader() {
               gsap.set(film, { clipPath: projection.clip });
               gsap.set(media, projection.media);
             },
-          }, 1.62)
-          .set(film, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, 3.27)
-          .to(shade ?? [], { opacity: .25, duration: .5, ease: "none" }, 2.9)
-          .set(element, { attr: { "data-preloader-phase": "fullscreen" } }, 3.27)
+          }, CLICK_AT)
+          .set(film, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, FULLSCREEN_AT)
+          .to(shade ?? [], { opacity: .25, duration: .5, ease: "none" }, FULLSCREEN_AT - .5)
+          .set(element, { attr: { "data-preloader-phase": "fullscreen" } }, FULLSCREEN_AT)
           .to({}, { duration: .18 });
       }, element);
     }
@@ -160,13 +163,8 @@ export function HomePreloader() {
           <div className={styles.lid}>
             <div className={styles.screen} data-laptop-screen>
               <div className={styles.blackScreen} data-laptop-black>
-                <div className={styles.terminal}>
-                  <span data-laptop-terminal className={styles.muted}>itclub@batu:~</span>
-                  <span data-laptop-terminal>&gt; open community_</span>
-                </div>
                 <div className={styles.bootMark}>
-                  <strong>IT Club</strong>
-                  <small>CLICK INTO WHAT’S NEXT</small>
+                  <Image src="/logo.webp" alt="" width={64} height={64} className={styles.bootLogo} priority unoptimized />
                 </div>
               </div>
             </div>

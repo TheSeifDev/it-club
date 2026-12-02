@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PRELOADER_EVENT, PRELOADER_PLAY_EVENT } from "./HomePreloader";
 
 type HeroVideoProps = {
   /** Classes for the <video>; defaults to a full-bleed cover crop. */
@@ -29,8 +30,11 @@ export function HeroVideo({
     let visible = false;
     let active = true;
     const synchronize = () => {
+      const html = document.documentElement;
+      const opening = html.classList.contains("itc-preloading");
+      const clicked = html.classList.contains("itc-preloader-playing");
       const allowed = active && visible && !document.hidden && !paused &&
-        (!motion.matches || manuallyStarted.current) && !failed;
+        (!motion.matches || manuallyStarted.current) && !failed && (!opening || clicked);
       if (allowed) {
         void element.play().catch(() => { if (active) setPlaying(false); });
       } else {
@@ -51,11 +55,15 @@ export function HeroVideo({
     observer.observe(element);
     document.addEventListener("visibilitychange", synchronize);
     motion.addEventListener("change", onMotionChange);
+    window.addEventListener(PRELOADER_PLAY_EVENT, synchronize);
+    window.addEventListener(PRELOADER_EVENT, synchronize);
     return () => {
       active = false;
       observer.disconnect();
       document.removeEventListener("visibilitychange", synchronize);
       motion.removeEventListener("change", onMotionChange);
+      window.removeEventListener(PRELOADER_PLAY_EVENT, synchronize);
+      window.removeEventListener(PRELOADER_EVENT, synchronize);
       element.pause();
     };
   }, [paused, failed]);

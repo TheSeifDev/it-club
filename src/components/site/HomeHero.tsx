@@ -3,9 +3,9 @@ import { HeroVideo } from "./HeroVideo";
 
 /*
  * Baseline (no JS / reduced motion): a full-bleed film with the title, tagline
- * and actions readable on top. With motion, editorial-home.ts switches
- * data-hero-stage to "scroll": the film is clipped to the inline tile between
- * "IT" and "Club" and opens to full-bleed while the sticky stage is scrolled.
+ * and actions readable on top. The laptop intro opens this exact film to the
+ * viewport, so the scroll scene starts full-bleed rather than snapping to an
+ * inline tile when the intro releases its fixed layer.
  */
 const styles = {
   root: "group/hero relative isolate h-[100svh] min-h-[620px] w-full bg-[var(--site-night)] text-[var(--site-ink)] data-[hero-stage=scroll]:h-[250svh]",
@@ -15,10 +15,8 @@ const styles = {
   shade: "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,transparent_0%,rgb(5_7_10_/_.35)_55%,rgb(5_7_10_/_.88)_100%),linear-gradient(0deg,rgb(5_7_10_/_.78),transparent_55%)]",
   meta: "pointer-events-none absolute top-[clamp(108px,17vh,170px)] right-[var(--site-gutter)] left-[var(--site-gutter)] flex items-start justify-between text-[clamp(.62rem,.8vw,.78rem)] tracking-[-.01em] text-[var(--site-copy)] max-[520px]:top-[102px]",
   metaCenter: "max-[800px]:hidden",
-  title: "absolute top-1/2 right-0 left-0 m-0 flex -translate-y-[58%] items-center justify-center gap-[.07em] px-[var(--site-gutter)] text-[clamp(4.1rem,18.5vw,17rem)] font-normal leading-[.82] tracking-[-.085em] whitespace-nowrap max-[520px]:-translate-y-[70%] max-[520px]:text-[clamp(3.6rem,21vw,6rem)]",
+  title: "absolute top-1/2 right-0 left-0 m-0 flex -translate-y-[58%] items-center justify-center gap-[.14em] px-[var(--site-gutter)] text-[clamp(4.1rem,18.5vw,17rem)] font-normal leading-[.82] tracking-[-.085em] whitespace-nowrap max-[520px]:-translate-y-[70%] max-[520px]:text-[clamp(3.6rem,21vw,6rem)]",
   word: "block overflow-hidden pt-[.04em] pr-[.05em] pb-[.1em] [&>span]:block",
-  tile: "relative inline-block h-[.74em] w-[1.04em] shrink-0 translate-y-[.02em] overflow-hidden rounded-[.07em] bg-[var(--site-night-2,#0b1014)] shadow-[0_0_0_1px_rgb(82_232_209_/_.16),0_30px_90px_rgb(40_205_183_/_.16)]",
-  tileImage: "absolute inset-0 h-full w-full object-cover object-[64%_50%]",
   bottom: "absolute right-[var(--site-gutter)] bottom-[clamp(28px,5vh,56px)] left-[var(--site-gutter)] grid grid-cols-[1fr_auto] items-end gap-8 max-[800px]:grid-cols-1 max-[800px]:gap-6",
   intro: "max-w-[390px] [&>p]:m-0 [&>p]:text-[clamp(.78rem,.95vw,.92rem)] [&>p]:leading-[1.6] [&>p]:tracking-[-.02em] [&>p]:text-[var(--site-copy)]",
   rotator: "relative mb-4 block h-[1.2em] overflow-hidden text-[clamp(1.1rem,1.7vw,1.6rem)] leading-[1.2] tracking-[-.05em] text-[var(--site-ink)] [&>span]:absolute [&>span]:inset-x-0 [&>span]:top-0 [&>span]:block [&>span:not(:first-child)]:translate-y-full",
@@ -58,10 +56,6 @@ export function HomeHero() {
 
         <h1 id="home-hero-title" className={styles.title} aria-label="IT Club">
           <span className={styles.word} data-hero-word="left"><span data-editorial-hero-line>IT</span></span>
-          <span className={styles.tile} data-hero-tile aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element -- tiny, already-compressed poster crop */}
-            <img className={styles.tileImage} src="/media/club-hero-poster.webp" alt="" width={1344} height={768} decoding="async" fetchPriority="high" />
-          </span>
           <span className={styles.word} data-hero-word="right"><span data-editorial-hero-line>Club</span></span>
         </h1>
 

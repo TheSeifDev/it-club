@@ -6,41 +6,6 @@ import { PRELOADER_EVENT } from "../HomePreloader";
 
 type MotionMedia = ReturnType<typeof gsap.matchMedia>;
 
-/** Source film aspect (1344×768) and the centre of the club object within it. */
-const FILM_ASPECT = 1344 / 768;
-const FILM_POSITION_X = .64;
-const OBJECT_X = .65;
-const OBJECT_Y = .5;
-const OBJECT_HEIGHT = .7;
-
-type TileGeometry = { top: number; right: number; bottom: number; left: number; radius: number; x: number; y: number; scale: number };
-
-function measureTile(sticky: HTMLElement, tile: HTMLElement): TileGeometry {
-  const stage = sticky.getBoundingClientRect();
-  const rect = tile.getBoundingClientRect();
-  const width = stage.width || window.innerWidth;
-  const height = stage.height || window.innerHeight;
-  const top = rect.top - stage.top;
-  const left = rect.left - stage.left;
-  const renderedWidth = Math.max(width, height * FILM_ASPECT);
-  const renderedHeight = renderedWidth / FILM_ASPECT;
-  const objectX = (width - renderedWidth) * FILM_POSITION_X + OBJECT_X * renderedWidth;
-  const objectY = (height - renderedHeight) * .5 + OBJECT_Y * renderedHeight;
-  const scale = Math.min(1, Math.max(.08, (rect.height * 1.18) / (OBJECT_HEIGHT * renderedHeight)));
-  return {
-    top,
-    left,
-    right: width - (left + rect.width),
-    bottom: height - (top + rect.height),
-    radius: rect.height * .1,
-    scale,
-    x: left + rect.width / 2 - scale * objectX,
-    y: top + rect.height / 2 - scale * objectY,
-  };
-}
-
-const inset = (g: TileGeometry) => `inset(${g.top}px ${g.right}px ${g.bottom}px ${g.left}px round ${g.radius}px)`;
-
 function scrollToY(top: number) {
   if (window.__siteLenis) window.__siteLenis.scrollTo(top, { immediate: true, force: true });
   else window.scrollTo({ top, behavior: "instant" });
@@ -50,10 +15,7 @@ function setupHero(home: HTMLElement, compact: boolean) {
   const hero = home.querySelector<HTMLElement>("[data-editorial-hero]");
   if (!hero) return () => undefined;
   const sticky = hero.querySelector<HTMLElement>("[data-hero-sticky]");
-  const film = hero.querySelector<HTMLElement>("[data-editorial-film]");
-  const media = hero.querySelector<HTMLElement>("[data-hero-media]");
   const shade = hero.querySelector<HTMLElement>("[data-hero-shade]");
-  const tile = hero.querySelector<HTMLElement>("[data-hero-tile]");
   const left = hero.querySelector<HTMLElement>('[data-hero-word="left"]');
   const right = hero.querySelector<HTMLElement>('[data-hero-word="right"]');
   const lines = hero.querySelectorAll<HTMLElement>("[data-editorial-hero-line]");
@@ -65,13 +27,14 @@ function setupHero(home: HTMLElement, compact: boolean) {
   const rotator = Array.from(hero.querySelectorAll<HTMLElement>("[data-hero-rotator-line]"));
 
   // Entrance, held until the session preloader lifts.
+  const preloading = document.documentElement.classList.contains("itc-preloading");
   const intro = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
   if (lines.length) intro.fromTo(lines, { yPercent: 115, rotation: 4 }, { yPercent: 0, rotation: 0, duration: 1.4, stagger: .1 }, .05);
-  if (video) intro.fromTo(video, { scale: 1.28, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.9 }, 0);
+  // The laptop has already revealed the same live video. Do not fade/restart it.
+  if (video && !preloading) intro.fromTo(video, { scale: 1.05, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.2 }, 0);
   if (supports.length) intro.fromTo(supports, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 1, stagger: .08, ease: "power3.out" }, .45);
   if (action) intro.fromTo(action, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power3.out" }, .6);
   if (scrollCue) intro.fromTo(scrollCue.querySelector("i"), { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.inOut", repeat: -1, repeatDelay: .6, yoyo: true }, 1);
-  const preloading = document.documentElement.classList.contains("itc-preloading");
   const play = () => intro.play();
   if (preloading) window.addEventListener(PRELOADER_EVENT, play, { once: true });
   else intro.play();
@@ -88,14 +51,12 @@ function setupHero(home: HTMLElement, compact: boolean) {
     cycle.to({}, { duration: 2 });
   }
 
-  if (!sticky || !film || !media || !tile || !left || !right) {
+  if (!sticky || !left || !right) {
     return () => window.removeEventListener(PRELOADER_EVENT, play);
   }
 
-  // Scroll stage: the tile opens into the full-bleed film.
+  // Full-bleed from the opening onward; scroll moves the typography, not a tile.
   hero.dataset.heroStage = "scroll";
-  gsap.set(tile, { visibility: "hidden" });
-  const geometry = () => measureTile(sticky, tile);
   const stage = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: {
@@ -107,10 +68,7 @@ function setupHero(home: HTMLElement, compact: boolean) {
       invalidateOnRefresh: true,
     },
   });
-  let current = geometry();
   stage
-    .fromTo(film, { clipPath: () => inset(current = geometry()) }, { clipPath: "inset(0px 0px 0px 0px round 0px)", duration: 1, ease: "power2.inOut" }, 0)
-    .fromTo(media, { x: () => current.x, y: () => current.y, scale: () => current.scale }, { x: 0, y: 0, scale: 1, duration: 1, ease: "power2.inOut" }, 0)
     .to(left, { x: () => -window.innerWidth * (compact ? .5 : .36), opacity: 0, duration: .75, ease: "power2.in" }, .05)
     .to(right, { x: () => window.innerWidth * (compact ? .5 : .36), opacity: 0, duration: .75, ease: "power2.in" }, .05)
     .to(supports, { y: -30, opacity: 0, duration: .3, ease: "power1.in" }, 0)

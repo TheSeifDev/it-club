@@ -7,6 +7,7 @@ create table if not exists content_users (
   email text not null,
   password_hash text not null,
   role text not null check (role in ('owner','editor','publisher')),
+  department text check (department is null or department in ('oc','hr','pr')),
   enabled boolean not null default true,
   password_change_required boolean not null default false,
   temporary_password_issued_at timestamptz,
@@ -16,8 +17,21 @@ create table if not exists content_users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table content_users add column if not exists id uuid not null default gen_random_uuid();
+alter table content_users add column if not exists email text;
+alter table content_users add column if not exists role text not null default 'editor';
+alter table content_users add column if not exists department text;
+alter table content_users add column if not exists enabled boolean not null default true;
+alter table content_users add column if not exists password_change_required boolean not null default false;
+alter table content_users add column if not exists temporary_password_expires_at timestamptz;
+do $$
+begin
+  alter table content_users add constraint content_users_department_check check (department is null or department in ('oc','hr','pr'));
+exception when duplicate_object then null;
+end $$;
 create unique index if not exists content_users_email_lower_idx on content_users (lower(email));
 create index if not exists content_users_enabled_idx on content_users (enabled, role);
+create index if not exists content_users_department_idx on content_users(department);
 
 create table if not exists content_sessions (
   token_hash text primary key,

@@ -5,6 +5,7 @@ export function isPublicTransitionPath(pathname: string): boolean {
     [
       "/",
       "/about",
+      "/committee",
       "/tracks",
       "/events",
       "/competitions",
@@ -133,6 +134,7 @@ const EXTRA_LABELS: Record<string, { label: string; arabic: string }> = {
   "/privacy": { label: "Privacy", arabic: "الخصوصية" },
   "/terms": { label: "Terms", arabic: "الشروط" },
   // Mirrors SITE_NAV_LINKS; kept local so the pure test runner needs no resolver.
+  "/committee": { label: "Committee", arabic: "اللجان" },
   "/community": { label: "Community", arabic: "المجتمع" },
   "/tracks": { label: "Tracks", arabic: "المسارات" },
   "/events": { label: "Events", arabic: "الفعاليات" },

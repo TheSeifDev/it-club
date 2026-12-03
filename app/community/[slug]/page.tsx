@@ -23,7 +23,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ s
   if (!entry) notFound();
   return (
     <SiteFrame>
-      <section className={siteUi("site-profile-page")}><div className={siteUi("site-container")}><CommunityProfileDetail entry={entry} /><div className={siteUi("site-detail-back")}><Link className={siteUi("site-text-link")} href={entry.data.alumni ? "/alumni" : "/community"}>← {entry.data.alumni ? "All alumni" : "All teams"}</Link></div></div></section>
+      <section className={siteUi("site-profile-page")}><div className={siteUi("site-container")}><CommunityProfileDetail entry={entry} /><div className={siteUi("site-detail-back")}><Link className={siteUi("site-text-link")} href={entry.data.alumni ? "/alumni" : "/committee"}>← {entry.data.alumni ? "All alumni" : "All teams"}</Link></div></div></section>
     </SiteFrame>
   );
 }

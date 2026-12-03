@@ -19,6 +19,7 @@ describe("public visual page transitions", () => {
     for (const path of [
       "/",
       "/about",
+      "/committee",
       "/tracks",
       "/events",
       "/competitions",

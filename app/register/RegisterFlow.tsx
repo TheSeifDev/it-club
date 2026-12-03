@@ -528,7 +528,7 @@ export default function RegisterFlow() {
             </Link>
 
             <Link
-              href="/tracks"
+              href="/committee#tracks-index"
               className="w-full sm:w-auto h-13 px-6 inline-flex items-center justify-center gap-2 border border-[var(--site-glass-border)] bg-transparent text-xs font-mono font-bold tracking-[0.18em] uppercase text-[var(--site-ink)]/90 hover:border-[var(--site-glass-border)] hover:bg-[var(--site-glass-soft)] hover:text-[var(--site-sky-ink)] transition-colors"
             >
               EXPLORE TRACKS

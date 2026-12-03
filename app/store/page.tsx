@@ -188,7 +188,7 @@ export default async function StorePage() {
         </div>
         <section className={`${kit.gutter} flex flex-wrap items-center justify-between gap-6 pt-[clamp(30px,4vw,60px)] pb-[clamp(80px,9vw,150px)]`} aria-label="Meet the club">
           <p className={kit.lead}>The kit is only half of it. Meet the boards and people who wear it.</p>
-          <Pill href="/community">Meet the people</Pill>
+          <Pill href="/committee">Meet the people</Pill>
         </section>
       </div>
     </SiteFrame>

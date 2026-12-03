@@ -35,10 +35,10 @@ export function HomeHero() {
               A student-led space to learn by doing, turn ideas into projects, and find your people.
             </p>
             <div className={styles.actions} data-editorial-hero-action>
-              <Link href="/community" className={styles.primary} data-magnetic data-cursor="Meet">
+              <Link href="/committee" className={styles.primary} data-magnetic data-cursor="Meet">
                 Meet the club <span aria-hidden="true">↗</span>
               </Link>
-              <Link href="/tracks" className={styles.secondary} data-cursor="Explore">
+              <Link href="/committee#tracks-index" className={styles.secondary} data-cursor="Explore">
                 Explore the tracks <span aria-hidden="true">↗</span>
               </Link>
             </div>

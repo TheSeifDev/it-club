@@ -106,14 +106,14 @@ function SealText() {
 
 function TracksRail({ tracks }: { tracks: EditorialTrack[] }) {
   if (!tracks.length) {
-    return <div className="px-[var(--site-gutter)] pt-10"><div className={styles.empty}><h3>The next chapter is taking shape.</h3><p>No tracks have been published yet.</p><PillLink href="/community">Meet the community</PillLink></div></div>;
+    return <div className="px-[var(--site-gutter)] pt-10"><div className={styles.empty}><h3>The next chapter is taking shape.</h3><p>No tracks have been published yet.</p><PillLink href="/committee">Meet the community</PillLink></div></div>;
   }
   return (
     <div className={styles.viewport} data-tracks-viewport>
       <ol className={styles.strip} data-tracks-strip aria-label="Published tracks">
         {tracks.map((track, index) => (
           <li key={track.id} data-tracks-panel>
-            <Link href={`/tracks#${track.slug}`} className={styles.panel} style={{ "--track": track.color } as CSSProperties} data-cursor="Explore" aria-label={`Explore ${track.title}`}>
+            <Link href={`/committee#${track.slug}`} className={styles.panel} style={{ "--track": track.color } as CSSProperties} data-cursor="Explore" aria-label={`Explore ${track.title}`}>
               <div className={styles.panelTop}><span>{String(index + 1).padStart(2, "0")} / {String(tracks.length).padStart(2, "0")}</span><span>{track.category || "Track"}</span></div>
               <span className={styles.panelCode} aria-hidden="true" data-tracks-code>{track.code || track.slug.toUpperCase()}</span>
               <div className={styles.panelBody}>
@@ -128,7 +128,7 @@ function TracksRail({ tracks }: { tracks: EditorialTrack[] }) {
         ))}
         <li className={styles.panelEnd}>
           <p>Different ways to contribute.<br /><span className="text-[var(--site-copy)]">One shared practice.</span></p>
-          <PillLink href="/tracks">All tracks</PillLink>
+          <PillLink href="/committee#tracks-index">All tracks</PillLink>
         </li>
       </ol>
     </div>
@@ -140,7 +140,7 @@ function People({ people }: { people: EditorialPerson[] }) {
     return (
       <div className={`${styles.empty} mt-[clamp(36px,4vw,60px)] grid grid-cols-[1fr_auto] items-end gap-8 max-[800px]:grid-cols-1`} data-editorial-reveal>
         <div><h3>The people make the difference.</h3><p className="mb-0">Our published directory is being prepared. Meet the committees and how they work together.</p></div>
-        <PillLink href="/community">Explore the community</PillLink>
+        <PillLink href="/committee">Explore the community</PillLink>
       </div>
     );
   }
@@ -209,7 +209,7 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
       {notice ? <aside className={styles.notice} aria-label="Current club notice"><span>Club notice</span><p><strong>{notice.title}</strong>{notice.summary ? ` — ${notice.summary}` : ""}</p>{notice.href ? <a href={notice.href}>Read more ↗</a> : null}</aside> : null}
 
       <section className={`${styles.section} ${styles.about}`} id="about" aria-labelledby="about-title" data-editorial-about>
-        <div className={styles.sectionTop}><Chapter number="I">About</Chapter><TextLink href="/community">Meet the people</TextLink></div>
+        <div className={styles.sectionTop}><Chapter number="I">About</Chapter><TextLink href="/committee">Meet the people</TextLink></div>
         <div className={styles.aboutStatement}>
           <h2 id="about-title" data-editorial-statement>
             <FillWords text="We are a student-led " />
@@ -255,7 +255,7 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
       <HomeEvents events={events} eventMode={eventMode} />
 
       <section className={`${styles.section} ${styles.community}`} id="home-community" aria-labelledby="home-community-title" data-editorial-community>
-        <div className={styles.sectionTop}><Chapter number="IV">Community</Chapter><TextLink href="/community">All committees</TextLink></div>
+        <div className={styles.sectionTop}><Chapter number="IV">Community</Chapter><TextLink href="/committee">All committees</TextLink></div>
         <div className={styles.peopleHead}>
           <div><h2 id="home-community-title" data-editorial-reveal>Different people.<br /><em>Shared momentum.</em></h2><p className={styles.peopleArabic} lang="ar" dir="rtl">الفكرة بتكبر بناسها.</p></div>
         </div>
@@ -279,14 +279,14 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
           <div>
             <h2 id="home-join-title">Give your curiosity somewhere to go.</h2>
             <div className={styles.joinCopy}>
-              <PillLink href="/tracks">Explore our tracks</PillLink>
+              <PillLink href="/committee#tracks-index">Explore our tracks</PillLink>
               <p>Discover the teams, meet the people, and see where your next idea could begin.<span className="mt-2 block text-[var(--site-mist)]" lang="ar" dir="rtl">فكرتك الجاية مش لازم تبدأ لوحدك.</span></p>
             </div>
           </div>
-          <Link href="/community" className={styles.joinTile} aria-label="Meet the IT Club community" data-editorial-symbol data-cursor="Join">
+          <Link href="/committee" className={styles.joinTile} aria-label="Meet the IT Club community" data-editorial-symbol data-cursor="Join">
             {/* eslint-disable-next-line @next/next/no-img-element -- decorative brand mark */}
             <img src="/logo.webp" alt="" width={120} height={120} />
-            <span aria-hidden="true">Community ↗</span>
+            <span aria-hidden="true">Committee ↗</span>
           </Link>
         </div>
       </section>

@@ -26,13 +26,15 @@ describe("public section navigation", () => {
   it("marks both the index and nested detail route active", () => {
     assert.equal(isSitePageActive("/events", "/events"), true);
     assert.equal(isSitePageActive("/events/workshop", "/events"), true);
+    assert.equal(isSitePageActive("/committee", "/committee"), true);
     assert.equal(isSitePageActive("/community/person", "/community"), true);
     assert.equal(isSitePageActive("/store", "/store"), true);
   });
   it("does not match unrelated prefixes or protected workspaces", () => {
     assert.equal(isSitePageActive("/events-preview", "/events"), false);
-    assert.equal(isSitePageActive("/interview", "/community"), false);
-    assert.equal(isSitePageActive("/admin", "/tracks"), false);
+    assert.equal(isSitePageActive("/interview", "/committee"), false);
+    assert.equal(isSitePageActive("/admin", "/committee"), false);
+    assert.equal(SITE_NAV_LINKS.find((link) => link.label === "Committee")?.href, "/committee");
     assert.equal(SITE_NAV_LINKS.find((link) => link.label === "Store")?.href, "/store");
   });
 });

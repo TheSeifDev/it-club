@@ -5,8 +5,7 @@ import { ABOUT_HREF } from "@/lib/ui/site-navigation";
 const siteLinks = [
   { href: "/", label: "Home" },
   { href: ABOUT_HREF, label: "About" },
-  { href: "/tracks", label: "Tracks" },
-  { href: "/community", label: "Community" },
+  { href: "/committee", label: "Committee" },
   { href: "/events", label: "Events" },
   { href: "/competitions", label: "Compete" },
   { href: "/store", label: "Store" },

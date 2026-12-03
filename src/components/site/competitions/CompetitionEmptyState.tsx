@@ -13,7 +13,7 @@ export function CompetitionEmptyState({ compact = false }: { compact?: boolean }
         <p className="mt-7 max-w-[46ch] text-[.86rem] leading-[1.7] text-[rgb(5_7_10_/.72)]">There is no published competition brief to show right now. When the club confirms one, its real date, venue and details will appear here — without placeholders.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Pill href="/contact">Ask about the next brief</Pill>
-          <Pill href="/tracks">Explore the tracks</Pill>
+          <Pill href="/committee#tracks-index">Explore the tracks</Pill>
         </div>
       </div>
     </div>

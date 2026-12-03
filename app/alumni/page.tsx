@@ -210,8 +210,8 @@ export default async function AlumniPage() {
             <p className={styles.ctaCopy}>
               Meet the people carrying the club forward today.
             </p>
-            <Link className={styles.ctaLink} href="/community">
-              Explore the community
+            <Link className={styles.ctaLink} href="/committee">
+              Explore the committee
               <span className={styles.ctaArrow} aria-hidden="true">
                 ↗
               </span>

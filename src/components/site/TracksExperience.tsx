@@ -77,6 +77,54 @@ function TrackScene({ track, index, total }: { track: ExhibitionTrack; index: nu
   );
 }
 
+export function TracksStage({
+  tracks,
+  indexChapter = "I",
+  stageChapter = "II",
+}: {
+  tracks: ExhibitionTrack[];
+  indexChapter?: string;
+  stageChapter?: string;
+}) {
+  if (!tracks.length) {
+    return (
+      <section className={`${kit.gutter} py-[clamp(70px,8vw,130px)]`} role="status">
+        <MaskLines className={kit.h2} lines={["The tracks are", <em key="b">being prepared.</em>]} />
+        <p className={`${kit.lead} mt-6`}>Published tracks will appear here as soon as they are approved.</p>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section id="tracks-index" aria-labelledby="tracks-index-title" className="scroll-mt-[var(--site-header-clearance,112px)] pt-[clamp(90px,11vw,170px)] pb-[clamp(70px,8vw,130px)]">
+        <div className={kit.gutter}>
+          <ChapterRow number={indexChapter} label="Tracks index" aside={<span className={`${kit.meta} max-[700px]:hidden`}>Hover · open</span>} />
+          <div className="mt-[clamp(28px,3.4vw,52px)] grid grid-cols-[minmax(0,1fr)_minmax(240px,.38fr)] items-end gap-10 max-[900px]:grid-cols-1 max-[900px]:gap-6">
+            <MaskLines id="tracks-index-title" className={kit.h2} lines={["Pick a starting", <em key="b">point.</em>]} />
+            <p className={kit.lead} data-rise>Jump straight into a track, or keep scrolling — each one takes the stage in its own colour.</p>
+          </div>
+        </div>
+        <div className="mt-[clamp(40px,5vw,80px)]">
+          <HoverIndex
+            label="IT Club tracks"
+            items={tracks.map((track) => ({ key: track.id, href: `#${track.slug}`, number: track.number, title: track.title, arabic: track.arabicTitle, meta: track.code, code: track.code, color: track.color }))}
+          />
+        </div>
+      </section>
+
+      <section aria-label="Tracks, one by one" className="relative">
+        <div className={`${kit.gutter} pb-[clamp(36px,4vw,64px)]`}>
+          <ChapterRow number={stageChapter} label="Tracks on stage" aside={<span className={`${kit.meta} max-[700px]:hidden`}>{String(tracks.length).padStart(2, "0")} chapters</span>} />
+        </div>
+        <div data-stack className="grid gap-4 px-[var(--site-gutter)] min-[900px]:gap-0 min-[900px]:px-0">
+          {tracks.map((track, index) => <TrackScene key={track.id} track={track} index={index} total={tracks.length} />)}
+        </div>
+      </section>
+    </>
+  );
+}
+
 export default function TracksExperience({ tracks }: { tracks: ExhibitionTrack[] }) {
   const countWord = numberWords[tracks.length] ?? String(tracks.length);
   const cycle = tracks.map((track) => ({ code: track.code, color: track.color }));
@@ -103,39 +151,7 @@ export default function TracksExperience({ tracks }: { tracks: ExhibitionTrack[]
         </div>
       </section>
 
-      {tracks.length ? (
-        <>
-          <section id="tracks-index" aria-labelledby="tracks-index-title" className="scroll-mt-[var(--site-header-clearance,112px)] pt-[clamp(90px,11vw,170px)] pb-[clamp(70px,8vw,130px)]">
-            <div className={kit.gutter}>
-              <ChapterRow number="I" label="The index" aside={<span className={`${kit.meta} max-[700px]:hidden`}>Hover · open</span>} />
-              <div className="mt-[clamp(28px,3.4vw,52px)] grid grid-cols-[minmax(0,1fr)_minmax(240px,.38fr)] items-end gap-10 max-[900px]:grid-cols-1 max-[900px]:gap-6">
-                <MaskLines id="tracks-index-title" className={kit.h2} lines={["Pick a starting", <em key="b">point.</em>]} />
-                <p className={kit.lead} data-rise>Jump straight into a track, or keep scrolling — each one takes the stage in its own colour.</p>
-              </div>
-            </div>
-            <div className="mt-[clamp(40px,5vw,80px)]">
-              <HoverIndex
-                label="IT Club tracks"
-                items={tracks.map((track) => ({ key: track.id, href: `#${track.slug}`, number: track.number, title: track.title, arabic: track.arabicTitle, meta: track.code, code: track.code, color: track.color }))}
-              />
-            </div>
-          </section>
-
-          <section aria-label="Tracks, one by one" className="relative">
-            <div className={`${kit.gutter} pb-[clamp(36px,4vw,64px)]`}>
-              <ChapterRow number="II" label="On stage" aside={<span className={`${kit.meta} max-[700px]:hidden`}>{String(tracks.length).padStart(2, "0")} chapters</span>} />
-            </div>
-            <div data-stack className="grid gap-4 px-[var(--site-gutter)] min-[900px]:gap-0 min-[900px]:px-0">
-              {tracks.map((track, index) => <TrackScene key={track.id} track={track} index={index} total={tracks.length} />)}
-            </div>
-          </section>
-        </>
-      ) : (
-        <section className={`${kit.gutter} py-[clamp(70px,8vw,130px)]`} role="status">
-          <MaskLines className={kit.h2} lines={["The tracks are", <em key="b">being prepared.</em>]} />
-          <p className={`${kit.lead} mt-6`}>Published tracks will appear here as soon as they are approved.</p>
-        </section>
-      )}
+      <TracksStage tracks={tracks} />
 
       <section aria-labelledby="tracks-cta-title" className="relative overflow-hidden pt-[clamp(80px,9vw,150px)] pb-[clamp(70px,8vw,130px)]">
         <Marquee className="text-[clamp(5rem,15vw,16rem)] leading-[.95] tracking-[-.08em]" speed={1.2}>
@@ -145,7 +161,7 @@ export default function TracksExperience({ tracks }: { tracks: ExhibitionTrack[]
           <h2 id="tracks-cta-title" className="m-0 max-w-[15ch] text-[clamp(2rem,3.6vw,4.2rem)] font-normal leading-[1.04] tracking-[-.065em]">Found the one that sounds like you?</h2>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
             <Pill href="/register">Apply to a track</Pill>
-            <TextLink href="/community">Meet the boards</TextLink>
+            <TextLink href="/committee">Meet the boards</TextLink>
           </div>
         </div>
       </section>

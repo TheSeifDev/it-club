@@ -64,7 +64,7 @@ export default async function CompetitionsPage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Pill href="/contact">Talk to the club</Pill>
-              <Pill href="/tracks">See the tracks</Pill>
+              <Pill href="/committee#tracks-index">See the tracks</Pill>
             </div>
           </div>
         </section>

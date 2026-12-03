@@ -70,8 +70,16 @@ function OrbFallback() {
 /** This hero owns its motion; shared page reveals do not target its elements. */
 export default function CommunityHero({
   teams,
+  eyebrow = "IT Club — Community",
+  arabicLabel = "الناس اللي بتصنع الفرق",
+  scrollTarget = "#community-boards",
+  scrollLabel = "Meet the boards",
 }: {
   teams: CommunityHeroTeam[];
+  eyebrow?: string;
+  arabicLabel?: string;
+  scrollTarget?: string;
+  scrollLabel?: string;
 }) {
   const rootRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -253,9 +261,9 @@ export default function CommunityHero({
         </div>
       </div>
       <div className="relative z-10 grid grid-cols-3 items-start gap-4 max-[700px]:grid-cols-2" data-k-fade>
-        <Meta>IT Club — Community</Meta>
+        <Meta>{eyebrow}</Meta>
         <Meta className="justify-self-center max-[700px]:hidden">{String(teams.length).padStart(2, "0")} boards · one club</Meta>
-        <p className="m-0 justify-self-end font-[family-name:var(--font-alexandria)] text-[.8rem] text-[var(--site-sky-ink)]" lang="ar" dir="rtl">الناس اللي بتصنع الفرق</p>
+        <p className="m-0 justify-self-end font-[family-name:var(--font-alexandria)] text-[.8rem] text-[var(--site-sky-ink)]" lang="ar" dir="rtl">{arabicLabel}</p>
       </div>
       <div className="relative z-10">
         <h1
@@ -283,8 +291,8 @@ export default function CommunityHero({
               <span aria-hidden="true" className={`size-1.5 rounded-full ${paused ? "bg-[var(--site-copy)]" : "bg-[var(--site-sky-ink)] motion-safe:animate-pulse"}`} />
               {paused ? "Play" : "Pause"}
             </button>
-            <Link href="#community-boards" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--site-sky-ink)]">
-              <ScrollCue label="Meet the boards" />
+            <Link href={scrollTarget} className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--site-sky-ink)]">
+              <ScrollCue label={scrollLabel} />
             </Link>
           </div>
         </div>

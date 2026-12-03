@@ -95,7 +95,7 @@ export function HeroVideo({
         onPause={() => setPlaying(false)}
         onError={() => { setFailed(true); setPlaying(false); }}
       >
-        <source src="/media/club-hero.mp4" type="video/mp4" />
+        <source src="/media/club-hero.webm" type='video/webm; codecs="av01.0.05M.08"' />
       </video>
       {control && !failed ? (
         <button
@@ -139,6 +139,7 @@ export function MiniFilm({ className = "" }: { className?: string }) {
       aria-hidden="true"
       tabIndex={-1}
     >
+      <source src="/media/club-hero.webm" type='video/webm; codecs="av01.0.05M.08"' />
       <source src="/media/club-hero.mp4" type="video/mp4" />
     </video>
   );

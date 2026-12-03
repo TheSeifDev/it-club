@@ -22,7 +22,6 @@ export const COMMITTEES = [
   "Social Media",
   "Human Resources",
   "Public Relations",
-  "Research & Development",
 ] as const;
 
 export type CommitteeName = (typeof COMMITTEES)[number] | string;
@@ -33,7 +32,6 @@ export const COMMITTEE_ABBREVIATIONS: Record<string, string> = {
   "Public Relations": "PR",
   "Human Resources": "HR",
   "Organizing Committee": "OC",
-  "Research & Development": "R&D",
   "IT Club": "CLUB",
 };
 
@@ -43,7 +41,6 @@ export const COMMITTEE_FULL_NAMES: Record<string, string> = {
   "PR": "PUBLIC RELATIONS",
   "HR": "HUMAN RESOURCES",
   "OC": "ORGANIZING COMMITTEE",
-  "R&D": "RESEARCH & DEVELOPMENT",
   "CLUB": "IT CLUB",
   "IT CLUB": "IT CLUB",
   "Information Technology": "INFORMATION TECHNOLOGY",
@@ -51,7 +48,6 @@ export const COMMITTEE_FULL_NAMES: Record<string, string> = {
   "Public Relations": "PUBLIC RELATIONS",
   "Human Resources": "HUMAN RESOURCES",
   "Organizing Committee": "ORGANIZING COMMITTEE",
-  "Research & Development": "RESEARCH & DEVELOPMENT",
   "IT Club": "IT CLUB",
 };
 
@@ -268,25 +264,6 @@ export function getMemberAboutInfo(member: TeamMember): MemberAboutDetails {
         "Event operations, scheduling, and venue coordination",
         "Speaker hospitality and attendee journey management",
         "On-ground logistics and crisis management",
-      ],
-    };
-  }
-
-  if (
-    committee === "research & development" ||
-    committee === "research development" ||
-    committee === "r&d" ||
-    committee === "rnd"
-  ) {
-    return {
-      aboutEn:
-        "Exploring emerging technologies, experimenting with new ideas, and transforming research into practical projects and innovative solutions.",
-      aboutAr:
-        "استكشاف التقنيات الحديثة وتجربة الأفكار الجديدة وتحويل البحث والمعرفة إلى مشاريع وحلول مبتكرة.",
-      responsibilities: [
-        "Emerging technology research and rapid prototyping",
-        "Technical innovation workshops and knowledge sharing",
-        "Applied problem-solving and project incubation",
       ],
     };
   }
@@ -756,13 +733,6 @@ export const unverifiedLeadershipPositions = [
     name: "Adham (أدهم - IT)",
     status: "UNRESOLVED",
     notes: "IT Vice Head (VICE IT) shown on organizational chart with first name Adham; canonical Adham record is assigned to Club Head with existing portrait asset, leaving secondary IT Vice Head unmapped.",
-  },
-  {
-    role: "HEAD",
-    committee: "Research & Development",
-    name: "Unassigned",
-    status: "UNRESOLVED",
-    notes: "Head of Research & Development identity and photo not yet confirmed in project assets.",
   },
 ] as const;
 

@@ -22,7 +22,6 @@ export const COMMITTEE_TRACKS: readonly CommitteeTrack[] = [
   "sm",
   "oc",
   "it",
-  "rnd",
 ] as const;
 
 export function isCommitteeTrack(val: unknown): val is CommitteeTrack {

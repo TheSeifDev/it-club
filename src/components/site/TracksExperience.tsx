@@ -97,7 +97,7 @@ export default function TracksExperience({ tracks }: { tracks: ExhibitionTrack[]
             <KLine side="r" className="text-right"><Chars text="to " /><span className="text-[var(--site-sky-ink)]"><Chars text="build" /></span><Chars text="." /></KLine>
           </h1>
           <div className="mt-[clamp(22px,3vw,44px)] flex items-end justify-between gap-8 max-[700px]:flex-col max-[700px]:items-start max-[700px]:gap-5">
-            <p data-k-fade className={kit.lead}>Each track is a way of contributing — people, outreach, media, operations, engineering and research. Different crafts, moving as one team.</p>
+            <p data-k-fade className={kit.lead}>Each track is a way of contributing — people, outreach, media, operations and engineering. Different crafts, moving as one team.</p>
             <a data-k-fade href="#tracks-index" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--site-sky-ink)]"><ScrollCue label="Choose a track" /></a>
           </div>
         </div>

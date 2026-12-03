@@ -62,7 +62,7 @@ export function SiteCursor() {
     };
   }, []);
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9998] mix-blend-difference max-[1023px]:hidden">
+    <div data-site-cursor aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9998] mix-blend-difference max-[1023px]:hidden">
       <div ref={ring} className="invisible absolute top-0 left-0 -mt-[18px] -ml-[18px] grid size-9 place-items-center rounded-full border border-[var(--site-sky-ink)] opacity-0">
         <span ref={label} className="invisible text-[.18rem] font-semibold uppercase tracking-[.14em] text-black opacity-0" />
       </div>

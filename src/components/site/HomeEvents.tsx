@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Chapter } from "./HomeChapter";
 import type { EditorialEvent } from "./editorial-types";
 import type { EditorialEventMode } from "./editorial-events";
+import { EventCountdown } from "./events/EventCountdown";
 
 const styles = {
   section: "scroll-mt-[88px] px-[var(--site-gutter)] pt-[65px] pb-[74px] text-[var(--site-ink)] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-[var(--site-sky-ink)] max-[520px]:pt-11 max-[520px]:pb-[46px]",
@@ -47,7 +48,22 @@ const styles = {
 } as const;
 
 function EventDate({ event }: { event: EditorialEvent }) {
-  return event.dateTime ? <time dateTime={event.dateTime}>{event.date}</time> : <span>{event.date}</span>;
+	return event.dateTime ? <time dateTime={event.dateTime}>{event.date}</time> : <span>{event.date}</span>;
+}
+
+function eventStatusLabel(status?: EditorialEvent["status"]): string {
+	return status === "live" ? "Live now" : status === "near" ? "Soon" : status === "upcoming" ? "Upcoming" : status === "past" ? "Past event" : "Date not listed";
+}
+
+function RegistrationAction({ event }: { event: EditorialEvent }) {
+	if (!event.registrationStatus) return null;
+	const open = event.registrationStatus === "open" && Boolean(event.registrationUrl);
+	const label = open ? "Registration open" : event.registrationStatus === "closed" ? "Registration closed" : event.registrationStatus === "soon" ? "Registration opens soon" : "Registration unavailable";
+	return open ? (
+		<a href={event.registrationUrl} target={event.registrationUrl?.startsWith("https:") ? "_blank" : undefined} rel={event.registrationUrl?.startsWith("https:") ? "noreferrer" : undefined} className={styles.external}>{label} <span aria-hidden="true">↗</span></a>
+	) : (
+		<button type="button" disabled aria-disabled="true" className="inline-flex min-h-11 cursor-not-allowed items-center rounded-full bg-[var(--site-glass-soft)] px-4 py-2 text-[.7rem] text-[var(--site-mist)] opacity-80">{label}</button>
+	);
 }
 
 /** CMS imagery is never replaced with stock photography, including on load failure. */
@@ -84,17 +100,20 @@ export function HomeEvents({ events, eventMode }: { events: EditorialEvent[]; ev
         <>
           <article className={styles.feature} aria-labelledby="home-featured-event">
             <div className={styles.copy} data-editorial-reveal>
-              <p className={styles.eyebrow}><span aria-hidden="true" />{upcoming ? "Next on the calendar" : archive ? "From the published archive" : "Published / Date not listed"}</p>
-              <div className={styles.meta}>{featured.category ? <span>{featured.category}</span> : null}<EventDate event={featured} /></div>
-              <h3 className={styles.featureTitle} id="home-featured-event"><Link href={`/events/${featured.slug}`}>{featured.title}</Link></h3>
-              {featured.summary ? <p className={styles.summary}>{featured.summary}</p> : null}
+					<p className={styles.eyebrow}><span aria-hidden="true" />{eventStatusLabel(featured.status)} · {upcoming ? "Next on the calendar" : archive ? "From the published archive" : "Published / Date not listed"}</p>
+					<div className={styles.meta}>{featured.category ? <span>{featured.category}</span> : null}<EventDate event={featured} /></div>
+					{featured.status ? <span className="mt-4 inline-flex rounded-full bg-[var(--site-glass-soft)] px-3 py-1.5 text-[.59rem] font-semibold uppercase tracking-[.08em] text-[var(--site-sky-ink)]">{eventStatusLabel(featured.status)}</span> : null}
+					<h3 className={styles.featureTitle} id="home-featured-event"><Link href={`/events/${featured.slug}`}>{featured.title}</Link></h3>
+					{featured.summary ? <p className={styles.summary}>{featured.summary}</p> : null}
+					{featured.countdownTarget && featured.countdownLabel ? <EventCountdown targetAt={featured.countdownTarget} label={featured.countdownLabel} /> : null}
               {featured.time || featured.location ? <div className={styles.details}>
                 {featured.time ? <span><small>Time</small>{featured.time}</span> : null}
                 {featured.location ? <span><small>Where</small>{featured.location}</span> : null}
               </div> : null}
-              <div className={styles.actions}>
-                <Link href={`/events/${featured.slug}`} className={styles.button}>Event details <span aria-hidden="true">↗</span></Link>
-                {featured.href && featured.href !== `/events/${featured.slug}` ? <a href={featured.href} className={styles.external}>Event link <span aria-hidden="true">↗</span></a> : null}
+					<div className={styles.actions}>
+						<Link href={`/events/${featured.slug}`} className={styles.button}>Event details <span aria-hidden="true">↗</span></Link>
+						<RegistrationAction event={featured} />
+						{featured.href && featured.href !== `/events/${featured.slug}` ? <a href={featured.href} className={styles.external}>Event link <span aria-hidden="true">↗</span></a> : null}
               </div>
             </div>
             <Link href={`/events/${featured.slug}`} className="relative block min-w-0 max-[800px]:row-start-1" aria-label={`View ${featured.title}`} data-editorial-reveal>

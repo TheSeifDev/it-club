@@ -1,17 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { gsap } from "./motion/gsap";
+import { gsap, ScrollTrigger } from "./motion/gsap";
+import { openingGeometry } from "./motion/preloader-geometry";
+import styles from "./home-preloader.module.css";
 
 export const PRELOADER_EVENT = "itc:preloader-done";
+export const PRELOADER_PLAY_EVENT = "itc:preloader-play";
+const SESSION_KEY = "itc-laptop-intro-v2";
+const CLICK_AT = 1.8;
+const ZOOM_DURATION = 4.6;
+const FULLSCREEN_AT = CLICK_AT + ZOOM_DURATION;
 
-/**
- * Runs during HTML parsing on the first document load of "/" in a session.
- * It only adds a class; the preloader is hidden by default, so no-JS visitors,
- * reduced-motion visitors and client-side navigations never see it. A timer
- * removes the class even if the JavaScript bundle never arrives.
- */
-const BOOT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/")return;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;if(sessionStorage.getItem("itc-preloaded"))return;sessionStorage.setItem("itc-preloaded","1");d.classList.add("itc-preloading");setTimeout(function(){if(d.classList.contains("itc-preloading")){d.classList.remove("itc-preloading");window.dispatchEvent(new Event("${PRELOADER_EVENT}"))}},6500)}catch(e){}})();`;
+/** CSS-first, home-only, once/session; a watchdog releases even late hydration. */
+const BOOT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{if(sessionStorage.getItem("${SESSION_KEY}"))return;sessionStorage.setItem("${SESSION_KEY}","1")}catch(e){}d.classList.add("itc-preloading");setTimeout(function(){if(d.classList.contains("itc-preloading")){d.classList.remove("itc-preloading","itc-preloader-playing");window.dispatchEvent(new Event("${PRELOADER_EVENT}"))}},10500)}catch(e){}})();`;
 
 export function PreloaderBoot() {
   return <script dangerouslySetInnerHTML={{ __html: BOOT }} />;
@@ -19,62 +22,166 @@ export function PreloaderBoot() {
 
 export function HomePreloader() {
   const root = useRef<HTMLDivElement>(null);
-  const count = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
     const element = root.current;
-    const counter = count.current;
     const html = document.documentElement;
-    if (!element || !counter || !html.classList.contains("itc-preloading")) return;
+    if (!element || !html.classList.contains("itc-preloading")) return;
+    const hero = document.querySelector<HTMLElement>("[data-editorial-hero]");
+    const film = hero?.querySelector<HTMLElement>("[data-editorial-film]");
+    const media = hero?.querySelector<HTMLElement>("[data-hero-media]");
+    const shade = hero?.querySelector<HTMLElement>("[data-hero-shade]");
+    const screen = element.querySelector<HTMLElement>("[data-laptop-screen]");
+    const laptop = element.querySelector<HTMLElement>("[data-laptop]");
+    const video = hero?.querySelector<HTMLVideoElement>("[data-editorial-video]");
+    const cursor = element.querySelector<HTMLElement>("[data-laptop-cursor]");
+    const ring = element.querySelector<HTMLElement>("[data-laptop-click]");
+    const black = element.querySelector<HTMLElement>("[data-laptop-black]");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let finished = false;
+    let timeline: gsap.core.Timeline | undefined;
+    let context: gsap.Context | undefined;
     window.__siteLenis?.stop();
-    const finish = () => {
-      html.classList.remove("itc-preloading");
+
+    const inertTargets = Array.from(document.querySelectorAll<HTMLElement>(
+      ".site-motion-root > header, .site-motion-root > footer, [data-editorial-home]",
+    ));
+    const priorInert = inertTargets.map((target) => target.inert);
+    inertTargets.forEach((target) => { target.inert = true; });
+
+    const finish = (event?: Event) => {
+      if (finished) return;
+      finished = true;
+      timeline?.kill();
+      // Restore only properties owned by this opening, never the other scenes.
+      if (film) gsap.set(film, { clearProps: "clipPath,visibility,opacity" });
+      if (media) gsap.set(media, { clearProps: "transform,width,height" });
+      if (shade) gsap.set(shade, { opacity: 1 });
+      element.dataset.preloaderPhase = "done";
+      html.classList.remove("itc-preloading", "itc-preloader-playing");
+      inertTargets.forEach((target, index) => { target.inert = priorInert[index]; });
       window.__siteLenis?.start();
-      window.dispatchEvent(new Event(PRELOADER_EVENT));
+      if (element.contains(document.activeElement)) {
+        document.querySelector<HTMLElement>("#main-content")?.focus({ preventScroll: true });
+      }
+      // Skip/watchdog already dispatched this notification; never echo it.
+      if (event?.type !== PRELOADER_EVENT) window.dispatchEvent(new Event(PRELOADER_EVENT));
+      requestAnimationFrame(() => ScrollTrigger.refresh());
     };
-    const progress = { value: 0 };
-    const context = gsap.context(() => {
-      const timeline = gsap.timeline({ onComplete: finish });
-      timeline
-        .fromTo("[data-preloader-letter]", { yPercent: 110 }, { yPercent: 0, duration: .9, stagger: .05, ease: "expo.out" }, 0)
-        .fromTo("[data-preloader-meta]", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .6, stagger: .08, ease: "power3.out" }, .15)
-        .to(progress, {
-          value: 100, duration: 1.55, ease: "power2.inOut",
-          onUpdate: () => { counter.textContent = String(Math.round(progress.value)).padStart(3, "0"); },
-        }, .1)
-        .fromTo("[data-preloader-bar]", { scaleX: 0 }, { scaleX: 1, duration: 1.55, ease: "power2.inOut" }, .1)
-        .to("[data-preloader-letter]", { yPercent: -110, duration: .6, stagger: .03, ease: "power3.in" }, 1.75)
-        .to("[data-preloader-meta]", { opacity: 0, duration: .3 }, 1.75)
-        .to(element, { yPercent: -100, duration: 1, ease: "expo.inOut" }, 2.05)
-        .to("[data-preloader-curtain]", { scaleY: 0, duration: .9, ease: "expo.inOut" }, 2.15);
-    }, element);
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") finish(); };
+    const onVisibility = () => { if (document.hidden) finish(); };
+    const onMotion = () => { if (motion.matches) finish(); };
+    window.addEventListener(PRELOADER_EVENT, finish);
+    window.addEventListener("resize", finish, { once: true });
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", onMotion);
+
+    if (!film || !media || !screen || !laptop || !video || !cursor || !ring || !black) {
+      finish();
+    } else {
+      // Explicit percent coordinates avoid GSAP inferring a different origin
+      // from a mobile fractional translate(-50%, -50%) matrix.
+      gsap.set(laptop, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
+      const rect = screen.getBoundingClientRect();
+      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      const geometry = openingGeometry(rect, viewport);
+      const target = { x: rect.left + rect.width * .54, y: rect.top + rect.height * .52 };
+      const laptopRect = laptop.getBoundingClientRect();
+      element.dataset.preloaderPhase = "boot";
+      context = gsap.context(() => {
+        gsap.set(film, { clipPath: geometry.clip, visibility: "hidden", opacity: 0 });
+        gsap.set(media, { ...geometry.media, scale: 1, transformOrigin: "0 0" });
+        gsap.set(laptop, {
+          transformOrigin: `${rect.left + rect.width / 2 - laptopRect.left}px ${rect.top + rect.height / 2 - laptopRect.top}px`,
+        });
+        gsap.set(cursor, { x: viewport.width * .79, y: viewport.height * .8, opacity: 0 });
+        gsap.set(ring, { x: target.x - 18, y: target.y - 18, scale: .3, opacity: 0 });
+        timeline = gsap.timeline({ onComplete: finish });
+        timeline
+          .fromTo(laptop, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .65, ease: "power3.out" }, 0)
+          .to(cursor, { opacity: 1, duration: .2 }, .8)
+          .to(cursor, { x: target.x, y: target.y, duration: .9, ease: "power3.inOut" }, .85)
+          .to(cursor, { scale: .82, duration: .1, ease: "power2.in" }, CLICK_AT - .1)
+          .call(() => {
+            element.dataset.preloaderPhase = "opening";
+            html.classList.add("itc-preloader-playing");
+            // The real hero video starts in the same task as the simulated click.
+            window.dispatchEvent(new Event(PRELOADER_PLAY_EVENT));
+            void video.play().catch(() => undefined); // compressed poster remains on failure
+          }, [], CLICK_AT)
+          .set(shade ?? [], { opacity: 0 }, CLICK_AT)
+          .set(film, { visibility: "visible" }, CLICK_AT)
+          .to(film, { opacity: 1, duration: .18, ease: "none" }, CLICK_AT)
+          .to(black, { opacity: 0, duration: .18, ease: "none" }, CLICK_AT)
+          .to(ring, { opacity: .8, scale: 1, duration: .18 }, CLICK_AT)
+          .to(cursor, { scale: 1, duration: .14 }, CLICK_AT + .08)
+          .to(ring, { opacity: 0, scale: 1.6, duration: .4 }, CLICK_AT + .18)
+          .to(cursor, { opacity: 0, duration: .25 }, CLICK_AT + .23)
+          .to("[data-laptop-meta]", { opacity: 0, duration: .3 }, CLICK_AT)
+          // The bezel and live film enlarge together. The film is not duplicated.
+          .to(laptop, {
+            ...geometry.device, duration: ZOOM_DURATION, ease: "power2.inOut",
+            onUpdate: () => {
+              const display = screen.getBoundingClientRect();
+              // Track the actual bezel on every frame, including portrait phones.
+              const projection = openingGeometry(display, viewport);
+              gsap.set(film, { clipPath: projection.clip });
+              gsap.set(media, projection.media);
+            },
+          }, CLICK_AT)
+          .set(film, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, FULLSCREEN_AT)
+          .to(shade ?? [], { opacity: 1, duration: .7, ease: "none" }, FULLSCREEN_AT - .7)
+          .set(element, { attr: { "data-preloader-phase": "fullscreen" } }, FULLSCREEN_AT)
+          .to({}, { duration: .18 });
+      }, element);
+    }
+
     return () => {
-      context.revert();
-      // StrictMode re-runs effects on a still-mounted node; finish only on a real unmount.
-      window.setTimeout(() => {
-        if (!element.isConnected && html.classList.contains("itc-preloading")) finish();
-      }, 0);
+      window.removeEventListener(PRELOADER_EVENT, finish);
+      window.removeEventListener("resize", finish);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", onMotion);
+      context?.revert();
+      inertTargets.forEach((target, index) => { target.inert = priorInert[index]; });
+      // StrictMode repeats this effect on a connected node; only settle a real unmount.
+      window.setTimeout(() => { if (!element.isConnected) finish(); }, 0);
     };
   }, []);
+
   return (
-    <div
-      ref={root}
-      aria-hidden="true"
-      className="fixed inset-0 z-[9997] hidden flex-col justify-between bg-[var(--site-night)] px-[var(--site-gutter)] py-[clamp(24px,4vh,44px)] text-[var(--site-ink)] [.itc-preloading_&]:flex motion-reduce:hidden!"
-    >
-      <div className="flex items-start justify-between text-[.68rem] uppercase tracking-[.16em] text-[var(--site-copy)]">
-        <span data-preloader-meta>IT Club — BATU</span>
-        <span data-preloader-meta lang="ar" dir="rtl" className="tracking-normal normal-case">نادي تكنولوجيا المعلومات</span>
+    <div ref={root} className={styles.root} data-home-preloader>
+      <div className={styles.backdrop} aria-hidden="true" />
+      <div className={styles.meta} data-laptop-meta>
+        <span>IT Club / BATU</span>
+        <button type="button" onClick={() => window.dispatchEvent(new Event(PRELOADER_EVENT))} className="pointer-events-auto cursor-pointer rounded-full px-3 py-2 text-[inherit] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--site-sky-ink)]">Skip intro ↗</button>
       </div>
-      <div className="flex items-end justify-between gap-6">
-        <p className="m-0 flex overflow-hidden text-[clamp(4rem,15vw,15rem)] leading-[.86] tracking-[-.085em]">
-          {"IT Club".split("").map((letter, index) => (
-            <span key={index} className="block whitespace-pre" data-preloader-letter>{letter}</span>
-          ))}
-        </p>
-        <span ref={count} className="pb-[.6em] text-[clamp(1rem,2vw,1.6rem)] tabular-nums tracking-[-.04em] text-[var(--site-sky-ink)]">000</span>
+      <div className={styles.scene} aria-hidden="true">
+        <div className={styles.laptop} data-laptop>
+          <div className={styles.shadow} />
+          <div className={styles.lid}>
+            <div className={styles.screen} data-laptop-screen>
+              <div className={styles.blackScreen} data-laptop-black>
+                <div className={styles.bootMark}>
+                  <Image src="/logo.webp" alt="" width={64} height={64} className={styles.bootLogo} priority unoptimized />
+                </div>
+              </div>
+            </div>
+            <div className={styles.notch} />
+            <span className={styles.chin}>IT CLUB — BATU</span>
+          </div>
+          <div className={styles.base}><span className={styles.trackpad} /></div>
+        </div>
       </div>
-      <span className="absolute right-0 bottom-0 left-0 block h-[2px] origin-left bg-[var(--site-sky-ink)]" data-preloader-bar />
-      <span className="absolute top-full right-0 left-0 block h-[18vh] origin-top rounded-b-[50%_100%] bg-[var(--site-night)]" data-preloader-curtain />
+      <svg className={styles.cursor} data-laptop-cursor aria-hidden="true" viewBox="0 0 30 36">
+        <path d="M5 2 5 27 11.5 21.5 16.8 33 21.2 31 16 19.5 25 19.5Z" fill="#f1f6f5" stroke="#07120e" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+      <span className={styles.click} data-laptop-click aria-hidden="true" />
+      <div className={styles.footer} aria-hidden="true" data-laptop-meta>
+        <span>From a screen. To a community.</span>
+        <span>Opening / 01</span>
+      </div>
     </div>
   );
 }

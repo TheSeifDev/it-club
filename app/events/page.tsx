@@ -3,7 +3,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import type { ContentEntry } from "@/lib/site-content/types";
 import { MEMORIES } from "@/lib/ui/memories";
-import { formatEventDate, publicEventTimeline, publicMetadata, readPublicSiteContent } from "@/src/components/site/content-utils";
+import { eventDisplayDate, formatEventDate, publicEventPresentation, publicEventTimeline, publicMetadata, readPublicSiteContent } from "@/src/components/site/content-utils";
+import { EventCountdown } from "@/src/components/site/events/EventCountdown";
+import { EventRegistration, EventStatusBadge } from "@/src/components/site/events/EventActions";
 import { ChapterRow, Chars, kit, KLine, KTile, Marquee, MaskLines, Meta, Pill, ScrollCue } from "@/src/components/site/editorial/kit";
 import { MemoriesTable } from "@/src/components/site/editorial/Prints";
 import { SiteFrame } from "@/src/components/site/SiteUI";
@@ -26,27 +28,32 @@ function dateParts(value?: string) {
 
 /** One poster-like row: outlined day, title, meta; fills teal from below on hover. */
 function EventRow({ event, past = false }: { event: ContentEntry; past?: boolean }) {
-  const parts = dateParts(event.data.date);
-  return (
-    <li data-rise className="border-t border-[rgb(255_255_255_/_.09)] last:border-b">
-      <Link
-        href={`/events/${event.slug}`}
-        data-cursor="Details"
-        className="group/row relative isolate grid min-h-[clamp(130px,13vw,210px)] grid-cols-[clamp(120px,15vw,250px)_minmax(0,1fr)_auto] items-center gap-x-[clamp(16px,3vw,48px)] overflow-hidden px-[var(--site-gutter)] py-6 text-[var(--site-ink)]! before:absolute before:inset-0 before:-z-[1] before:origin-bottom before:scale-y-0 before:bg-[var(--site-sky)] before:transition-transform before:duration-[650ms] before:ease-[cubic-bezier(.7,0,.2,1)] hover:text-[var(--site-night)]! hover:before:scale-y-100 focus-visible:outline-none focus-visible:before:scale-y-100 motion-reduce:before:transition-none max-[700px]:grid-cols-[minmax(0,1fr)_auto] max-[700px]:gap-y-3"
-      >
-        <span className="flex items-end gap-3 max-[700px]:col-span-full" aria-hidden="true">
-          <span className={`text-[clamp(4.2rem,8.4vw,8.6rem)] leading-[.8] tracking-[-.08em] ${past ? "text-transparent [-webkit-text-stroke:1px_currentColor]" : ""}`}>{parts?.day ?? "—"}</span>
+	const parts = dateParts(eventDisplayDate(event));
+	const presentation = publicEventPresentation(event);
+	return (
+		<li data-rise className="border-t border-[rgb(255_255_255_/_.09)] last:border-b">
+			<div className="relative isolate overflow-hidden before:absolute before:inset-0 before:-z-[1] before:origin-bottom before:scale-y-0 before:bg-[var(--site-sky)] before:transition-transform before:duration-[650ms] before:ease-[cubic-bezier(.7,0,.2,1)] hover:before:scale-y-100 focus-within:before:scale-y-100 motion-reduce:before:transition-none">
+			<Link
+				href={`/events/${event.slug}`}
+				data-cursor="Details"
+				className="group/row relative isolate grid min-h-[clamp(130px,13vw,210px)] grid-cols-[clamp(120px,15vw,250px)_minmax(0,1fr)_auto] items-center gap-x-[clamp(16px,3vw,48px)] overflow-hidden px-[var(--site-gutter)] py-6 text-[var(--site-ink)]! focus-visible:outline-none max-[700px]:grid-cols-[minmax(0,1fr)_auto] max-[700px]:gap-y-3"
+			>
+				<span aria-hidden="true" className="flex items-end gap-3 max-[700px]:col-span-full">
+					<span className={`text-[clamp(4.2rem,8.4vw,8.6rem)] leading-[.8] tracking-[-.08em] ${past ? "text-transparent [-webkit-text-stroke:1px_currentColor]" : ""}`}>{parts?.day ?? "—"}</span>
           <span className="pb-[.4em] text-[.66rem] uppercase leading-[1.5] tracking-[.14em] opacity-75">{parts ? <>{parts.weekday}<br />{parts.month} {parts.year}</> : "Date TBA"}</span>
         </span>
         <span className="min-w-0">
-          <span className="block text-[.64rem] uppercase tracking-[.14em] opacity-70">{event.data.category || "IT Club event"}{event.data.time ? ` · ${event.data.time}` : ""}</span>
-          <span className="mt-2 block text-[clamp(1.7rem,3.6vw,3.8rem)] leading-[1] tracking-[-.065em] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/row:translate-x-[clamp(6px,1vw,16px)]">{event.data.title}</span>
-          {event.data.location ? <span className="mt-2 block text-[.76rem] opacity-70">{event.data.location}</span> : null}
-          <span className="sr-only">{event.data.date ? formatEventDate(event.data.date) : "Date not listed"}</span>
-        </span>
-        <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-[rgb(255_255_255_/_.08)] text-[1.05rem] transition-transform duration-500 group-hover/row:rotate-45 group-hover/row:bg-[rgb(0_0_0_/_.12)]">↗</span>
-      </Link>
-    </li>
+					<span className="flex flex-wrap items-center gap-2 text-[.64rem] uppercase tracking-[.14em] opacity-70"><span>{event.data.category || "IT Club event"}{event.data.time ? ` · ${event.data.time}` : ""}</span><EventStatusBadge status={presentation.status} /></span>
+					<span className="mt-2 block text-[clamp(1.7rem,3.6vw,3.8rem)] leading-[1] tracking-[-.065em] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] group-hover/row:translate-x-[clamp(6px,1vw,16px)]">{event.data.title}</span>
+					{event.data.location ? <span className="mt-2 block text-[.76rem] opacity-70">{event.data.location}</span> : null}
+					{presentation.countdownTarget && presentation.countdownLabel ? <EventCountdown targetAt={presentation.countdownTarget} label={presentation.countdownLabel} /> : null}
+					<span className="sr-only">{event.data.date ? formatEventDate(event.data.date) : "Date not listed"}</span>
+				</span>
+				<span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-[rgb(255_255_255_/_.08)] text-[1.05rem] transition-transform duration-500 group-hover/row:rotate-45 group-hover/row:bg-[rgb(0_0_0_/_.12)]">↗</span>
+			</Link>
+			{event.data.registrationStatus ? <div className="flex flex-wrap items-center gap-3 px-[var(--site-gutter)] pb-5 max-[700px]:pl-[calc(var(--site-gutter)+0px)]"><EventRegistration status={event.data.registrationStatus} url={presentation.registrationUrl} /></div> : null}
+			</div>
+		</li>
   );
 }
 
@@ -62,7 +69,7 @@ function Ticket({ year }: { year: string }) {
         <p className="mt-[clamp(30px,5vw,80px)] mb-0 text-[clamp(3.2rem,9vw,10rem)] leading-[.84] tracking-[-.085em]">To be<br />announced.</p>
         <p className="mt-6 mb-0 max-w-[46ch] text-[.84rem] leading-[1.7] text-[rgb(5_8_11_/_.72)]">No upcoming event is published yet. When the next date is confirmed, it lands here first — with venue, time and details.</p>
       </div>
-      <div className="relative flex flex-col justify-between gap-8 bg-[#e9f7f4] p-[clamp(22px,3vw,40px)] [background-image:radial-gradient(circle,rgb(5_8_11_/_.18)_1.2px,transparent_1.6px)] [background-size:14px_14px] [background-position:-7px_0] [background-repeat:repeat-y] max-[700px]:[background-image:none]">
+      <div className="relative flex flex-col justify-between gap-8 bg-[#e9f7f4] p-[clamp(22px,3vw,40px)]">
         <span aria-hidden="true" className={`${notch} -top-[18px] -left-[18px] max-[700px]:hidden`} />
         <span aria-hidden="true" className={`${notch} -bottom-[18px] -left-[18px] max-[700px]:hidden`} />
         <span className="text-[.66rem] font-medium uppercase tracking-[.16em]">Season</span>
@@ -108,7 +115,7 @@ export default async function EventsPage() {
           </div>
           <div className="mt-[clamp(40px,5vw,80px)]">
             {upcoming.length ? (
-              <ol className="m-0 list-none p-0" data-rise-group aria-label="Upcoming events">{upcoming.map((event) => <EventRow key={event.id} event={event} />)}</ol>
+					<ol className="m-0 list-none p-0" data-rise-group aria-label="Upcoming events">{upcoming.map((event) => <EventRow key={event.id} event={event} />)}</ol>
             ) : (
               <Ticket year={year} />
             )}
@@ -137,7 +144,7 @@ export default async function EventsPage() {
               <ChapterRow number="III" label="Date not listed" />
               <MaskLines id="events-undated-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["Coming,", <em key="b">date to follow.</em>]} />
             </div>
-            <ol className="m-0 mt-[clamp(40px,5vw,70px)] list-none p-0" data-rise-group aria-label="Published events without a date">{undated.map((event) => <EventRow key={event.id} event={event} />)}</ol>
+				<ol className="m-0 mt-[clamp(40px,5vw,70px)] list-none p-0" data-rise-group aria-label="Published events without a date">{undated.map((event) => <EventRow key={event.id} event={event} />)}</ol>
           </section>
         ) : null}
 
@@ -147,7 +154,7 @@ export default async function EventsPage() {
               <ChapterRow number={undated.length ? "IV" : "III"} label="The archive" />
               <MaskLines id="events-archive-title" className={`${kit.h2} mt-[clamp(28px,3.4vw,52px)]`} lines={["Already", <em key="b">happened.</em>]} />
             </div>
-            <ol className="m-0 mt-[clamp(40px,5vw,70px)] list-none p-0" data-rise-group aria-label="Past events">{archive.map((event) => <EventRow key={event.id} event={event} past />)}</ol>
+				<ol className="m-0 mt-[clamp(40px,5vw,70px)] list-none p-0" data-rise-group aria-label="Past events">{archive.map((event) => <EventRow key={event.id} event={event} past />)}</ol>
           </section>
         ) : null}
 

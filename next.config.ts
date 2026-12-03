@@ -32,6 +32,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // ffmpeg-static resolves its executable relative to its real package directory.
+  serverExternalPackages: ["ffmpeg-static"],
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/ffmpeg-static/ffmpeg"],
+  },
   // The HTTPS Preview proxy forwards dev-resource requests through loopback.
   // This is dev-only origin validation; production CSP and auth stay unchanged.
   allowedDevOrigins: isPublicHttpsPreview

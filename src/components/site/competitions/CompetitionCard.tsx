@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ContentEntry } from "@/lib/site-content/types";
-import { formatEventDate, safeHref, safeImage } from "@/src/components/site/content-utils";
+import { eventDisplayDate, formatEventDate, publicEventPresentation, safeHref, safeImage } from "@/src/components/site/content-utils";
+import { EventCountdown } from "@/src/components/site/events/EventCountdown";
+import { EventRegistration, EventStatusBadge } from "@/src/components/site/events/EventActions";
 import { kit } from "@/src/components/site/editorial/kit";
 
 function detailHref(entry: ContentEntry): string {
@@ -37,7 +39,7 @@ export function CompetitionLink({
 
 function EventMeta({ entry }: { entry: ContentEntry }) {
   const values = [
-    entry.data.date ? { label: "When", value: formatEventDate(entry.data.date) } : null,
+		eventDisplayDate(entry) ? { label: "When", value: formatEventDate(eventDisplayDate(entry)) } : null,
     entry.data.time ? { label: "Time", value: entry.data.time } : null,
     entry.data.location ? { label: "Where", value: entry.data.location } : null,
   ].filter((item): item is { label: string; value: string } => Boolean(item?.value?.trim()));
@@ -56,9 +58,10 @@ function EventMeta({ entry }: { entry: ContentEntry }) {
 }
 
 export function CompetitionCard({ entry, featured = false, past = false }: { entry: ContentEntry; featured?: boolean; past?: boolean }) {
-  const image = safeImage(entry.data.image);
-  const summary = entry.data.summary?.trim() || entry.data.body?.trim();
-  const tags = entry.data.tags?.map((tag) => tag.trim()).filter(Boolean).slice(0, 4) ?? [];
+	const image = safeImage(entry.data.image);
+	const summary = entry.data.summary?.trim() || entry.data.body?.trim();
+	const tags = entry.data.tags?.map((tag) => tag.trim()).filter(Boolean).slice(0, 4) ?? [];
+	const presentation = publicEventPresentation(entry);
 
   if (featured) {
     return (
@@ -70,13 +73,14 @@ export function CompetitionCard({ entry, featured = false, past = false }: { ent
               <span className="font-[family-name:var(--font-alexandria)] text-[.78rem] text-[var(--site-sky-ink)]" lang="ar" dir="rtl">مساحة للتحدي</span>
             </div>
             <div>
-              <p className="mb-4 text-[.68rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">{entry.data.category || "Competition"}</p>
+				<div className="mb-4 flex flex-wrap items-center gap-2"><p className="m-0 text-[.68rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">{entry.data.category || "Competition"}</p><EventStatusBadge status={presentation.status} /></div>
               <h2 className="m-0 max-w-[12ch] text-[clamp(2.8rem,6.5vw,7.8rem)] font-normal leading-[.86] tracking-[-.08em]">{entry.data.title}</h2>
               {summary ? <p className="mt-7 max-w-[48ch] text-[clamp(.9rem,1.15vw,1.06rem)] leading-[1.7] text-[var(--site-copy)]">{summary}</p> : null}
-              <EventMeta entry={entry} />
-            </div>
+				<EventMeta entry={entry} />
+				{presentation.countdownTarget && presentation.countdownLabel ? <EventCountdown targetAt={presentation.countdownTarget} label={presentation.countdownLabel} /> : null}
+			</div>
             <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
-              <CompetitionLink entry={entry}>Open challenge</CompetitionLink>
+					<div className="flex flex-wrap items-center gap-4"><CompetitionLink entry={entry}>Open challenge</CompetitionLink>{entry.data.registrationStatus ? <EventRegistration status={entry.data.registrationStatus} url={presentation.registrationUrl} /> : null}</div>
               {tags.length ? <span className="text-[.65rem] uppercase tracking-[.12em] text-[var(--site-copy)]">{tags.join(" · ")}</span> : null}
             </div>
           </div>
@@ -103,13 +107,15 @@ export function CompetitionCard({ entry, featured = false, past = false }: { ent
           {image ? <Image src={image} alt="" fill sizes="(max-width: 650px) 100vw, 14vw" className="object-cover opacity-75 grayscale transition duration-700 group-hover/card:scale-105 group-hover/card:grayscale-0" unoptimized /> : <span className={`${kit.outline} absolute bottom-2 right-3 text-[clamp(3rem,6vw,5rem)] leading-none [--stroke:rgb(82_232_209_/_.5)]`}>—</span>}
         </div>
         <div className="min-w-0">
-          <p className="m-0 text-[.64rem] uppercase tracking-[.14em] text-[var(--site-sky-ink)]">{past ? "Archive" : "Published challenge"}{entry.data.time ? ` · ${entry.data.time}` : ""}</p>
+			<div className="flex flex-wrap items-center gap-2"><p className="m-0 text-[.64rem] uppercase tracking-[.14em] text-[var(--site-sky-ink)]">{past ? "Archive" : "Published challenge"}{entry.data.time ? ` · ${entry.data.time}` : ""}</p><EventStatusBadge status={presentation.status} /></div>
           <h3 className="mt-2 mb-0 max-w-[24ch] text-[clamp(1.75rem,3.7vw,4rem)] font-normal leading-[.95] tracking-[-.07em] transition-transform duration-500 group-hover/card:translate-x-2">{entry.data.title}</h3>
           {summary ? <p className="mt-3 max-w-[58ch] text-[.82rem] leading-[1.6] text-[var(--site-copy)]">{summary}</p> : null}
-          {entry.data.location ? <p className="mt-3 text-[.72rem] text-[var(--site-copy)]">{entry.data.location}</p> : null}
-        </div>
-        <div className="flex flex-col items-end gap-3 text-right">
-          <p className={`m-0 text-[.7rem] uppercase tracking-[.12em] ${past ? "text-[var(--site-copy)]" : "text-[var(--site-sky-ink)]"}`}>{entry.data.date ? formatEventDate(entry.data.date) : "Date not listed"}</p>
+			{entry.data.location ? <p className="mt-3 text-[.72rem] text-[var(--site-copy)]">{entry.data.location}</p> : null}
+			{presentation.countdownTarget && presentation.countdownLabel ? <EventCountdown targetAt={presentation.countdownTarget} label={presentation.countdownLabel} /> : null}
+		</div>
+		<div className="flex flex-col items-end gap-3 text-right">
+			<p className={`m-0 text-[.7rem] uppercase tracking-[.12em] ${past ? "text-[var(--site-copy)]" : "text-[var(--site-sky-ink)]"}`}>{eventDisplayDate(entry) ? formatEventDate(eventDisplayDate(entry)) : "Date not listed"}</p>
+			{entry.data.registrationStatus ? <EventRegistration status={entry.data.registrationStatus} url={presentation.registrationUrl} /> : null}
           <CompetitionLink entry={entry} className="justify-end"><span className="sr-only">{entry.data.title}: </span>Details</CompetitionLink>
         </div>
       </article>

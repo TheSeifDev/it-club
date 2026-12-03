@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server.js";
-import { requireContentApi, type ContentPermission, CONTENT_NO_STORE_HEADERS } from "../../../lib/auth/content-access.ts";
+import { requireContentApi, type ContentPermission, type ContentResource, CONTENT_NO_STORE_HEADERS } from "../../../lib/auth/content-access.ts";
 import { SiteContentDatabaseError, isMissingSiteContentSchema } from "../../../lib/site-content/repository.ts";
 
 export const NO_STORE_HEADERS = CONTENT_NO_STORE_HEADERS;
 export function hasServiceConfiguration(): boolean { return Boolean(process.env.CONTENT_DATABASE_URL?.trim()); }
-export async function requireContentStaff(request: Request, permission: ContentPermission = "read", options: { allowPendingPasswordChange?: boolean; mutation?: boolean } = {}) { return requireContentApi(request, permission, options); }
+export async function requireContentStaff(request: Request, permission: ContentPermission = "read", options: { allowPendingPasswordChange?: boolean; mutation?: boolean; resource?: ContentResource } = {}) { return requireContentApi(request, permission, options); }
 export async function requireOwner(request: Request) {
   const result = await requireContentApi(request, "team", { mutation: true });
   if (!result.authorized) return result;

@@ -1,9 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getPublicSiteContent, SiteContentUnavailableError } from "../lib/site-content/public.ts";
-import { activeAnnouncements, formatEventDate, publicEventTimeline } from "../src/components/site/content-utils.ts";
+import { activeAnnouncements, formatEventDate, publicEventPresentation, publicEventStatus, publicEventTimeline } from "../src/components/site/content-utils.ts";
 import { communityBoards, communityMembers } from "../src/components/site/community-content.ts";
 import type { ContentEntry } from "../lib/site-content/types.ts";
+import { validateContentData } from "../lib/site-content/validation.ts";
 
 const environmentKeys = ["CONTENT_DATABASE_URL"] as const;
 
@@ -82,6 +83,11 @@ describe("public event and notice display", () => {
 });
 
 describe("Community R&D content presentation", () => {
+  it("shows confirmed leadership without inventing a personal quote or duties", () => {
+    const person = communityFixture("member", "verified-leader", { role: "Leader", committee: "IT", summary: undefined });
+    assert.deepEqual(communityMembers([person]).map((entry) => entry.slug), ["verified-leader"]);
+  });
+
   const researchAndDevelopmentAliases = [
     "R&D",
     "r-and-d",
@@ -276,7 +282,7 @@ describe("Home featured-event presentation data", () => {
     }
   });
 
-  it("keeps the empty state honest and limits the Home excerpt to four real links", () => {
+	it("keeps the empty state honest and limits the Home excerpt to four real links", () => {
     assert.deepEqual(editorialEvents([], eventNow), { events: [], eventMode: "undated" });
     const invalid = [
       eventFixture("not/a/slug", { title: "Invalid", date: "2026-11-28" }),
@@ -287,5 +293,63 @@ describe("Home featured-event presentation data", () => {
     assert.deepEqual(editorialEvents(invalid, eventNow).events, []);
     const entries = Array.from({ length: 6 }, (_, index) => eventFixture(`event-${index}`, { title: `Event ${index}`, date: `2026-12-0${index + 1}` }));
     assert.equal(editorialEvents(entries, eventNow).events.length, 4);
-  });
+	});
+});
+
+describe("latest public event timing", () => {
+	it("validates the new event fields without accepting ambiguous timestamps or fake open registration", () => {
+		assert.deepEqual(validateContentData("event", {
+			title: "Validated event",
+			startsAt: "2026-12-03T10:00:00Z",
+			endsAt: "2026-12-03T13:00:00+02:00",
+			registrationStatus: "open",
+			registrationUrl: "/register/event",
+		}), []);
+		assert.ok(validateContentData("event", { title: "Bad window", startsAt: "2026-12-03T10:00:00", endsAt: "2026-12-03T09:00:00Z" }).some((issue) => issue.includes("strict ISO") || issue.includes("later")));
+		assert.ok(validateContentData("event", { title: "Fake open", registrationStatus: "open" }).some((issue) => issue.includes("safe registrationUrl")));
+		assert.ok(validateContentData("page", { title: "Not an event", startsAt: "2026-12-03T10:00:00Z" }).some((issue) => issue.includes("only supported for events")));
+	});
+
+	it("classifies live only inside an explicit startsAt/endsAt window and never counts down past events", () => {
+		const now = Date.parse("2026-12-01T10:00:00Z");
+		const live = eventFixture("live", { title: "Live", startsAt: "2026-12-01T09:00:00Z", endsAt: "2026-12-01T11:00:00Z" });
+		const past = eventFixture("past-exact", { title: "Past", startsAt: "2026-12-01T08:00:00Z", endsAt: "2026-12-01T09:00:00Z" });
+		assert.equal(publicEventStatus(live, now), "live");
+		assert.equal(publicEventStatus({ ...live, data: { ...live.data, startsAt: "2026-12-20T11:00:00Z" } }, now), "upcoming");
+		assert.equal(publicEventStatus(past, now), "past");
+		assert.equal(publicEventPresentation(past, now).countdownTarget, undefined);
+		assert.equal(publicEventPresentation(live, now).countdownTarget, Date.parse("2026-12-01T11:00:00Z"));
+	});
+
+	it("uses near status only within seven days, prioritizes live before nearest upcoming, and keeps date-only events countdown-free", () => {
+		const now = Date.parse("2026-12-01T10:00:00Z");
+		const live = eventFixture("live-first", { title: "Live", startsAt: "2026-12-01T09:00:00Z", endsAt: "2026-12-01T11:00:00Z" });
+		const near = eventFixture("near", { title: "Near", startsAt: "2026-12-03T10:00:00Z" });
+		const far = eventFixture("far", { title: "Far", startsAt: "2026-12-20T10:00:00Z" });
+		const dateOnly = eventFixture("date-only", { title: "Date only", date: "2026-12-02" });
+		assert.equal(publicEventStatus(near, now), "near");
+		assert.equal(publicEventStatus(far, now), "upcoming");
+		assert.equal(publicEventPresentation(dateOnly, now).countdownTarget, undefined);
+		assert.deepEqual(publicEventTimeline([far, near, live], now).upcoming.map((entry) => entry.slug), ["live-first", "near", "far"]);
+	});
+
+	it("treats startsAt as authoritative and resolves a validated legacy date/time in Cairo", () => {
+		const now = Date.parse("2026-12-01T00:00:00Z");
+		const authoritative = eventFixture("authoritative", { title: "Authoritative", date: "2026-12-20", time: "08:00", startsAt: "2026-12-02T08:00:00Z" });
+		const legacy = eventFixture("legacy-cairo", { title: "Legacy Cairo", date: "2026-12-02", time: "12:00" });
+		assert.equal(publicEventPresentation(authoritative, now).startAt, Date.parse("2026-12-02T08:00:00Z"));
+		assert.equal(publicEventPresentation(legacy, now).countdownLabel, "Starts in");
+		assert.ok((publicEventPresentation(legacy, now).startAt ?? 0) > now);
+		assert.equal(publicEventPresentation(eventFixture("undated-new", { title: "Invalid authoritative", date: "2026-12-02", startsAt: "not-a-timestamp" }), now).status, "undated");
+	});
+
+	it("only exposes an open registration action when its URL is safe and available", () => {
+		const now = Date.parse("2026-12-01T00:00:00Z");
+		const open = eventFixture("open", { title: "Open", startsAt: "2026-12-03T10:00:00Z", registrationStatus: "open", registrationUrl: "https://example.invalid/register" });
+		const missing = eventFixture("missing-url", { title: "Missing URL", startsAt: "2026-12-03T10:00:00Z", registrationStatus: "open" });
+		const unsafe = eventFixture("unsafe-url", { title: "Unsafe URL", startsAt: "2026-12-03T10:00:00Z", registrationStatus: "open", registrationUrl: "javascript:alert(1)" });
+		assert.equal(publicEventPresentation(open, now).registrationUrl, "https://example.invalid/register");
+		assert.equal(publicEventPresentation(missing, now).registrationUrl, undefined);
+		assert.equal(publicEventPresentation(unsafe, now).registrationUrl, undefined);
+	});
 });

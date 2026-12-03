@@ -53,7 +53,7 @@ for (const track of IT_CLUB_TRACKS) {
     ink: paperInk(track.color),
     rgb: channels(track.color).join(", "),
     arabic: track.arabicTitle,
-    short: track.id === "rnd" ? "R&D" : track.id.toUpperCase(),
+    short: track.id.toUpperCase(),
   };
   for (const alias of [
     track.id,
@@ -63,10 +63,6 @@ for (const track of IT_CLUB_TRACKS) {
   ]) {
     const key = normalize(alias);
     if (key) themes.set(key, theme);
-  }
-  if (track.id === "rnd") {
-    themes.set("researchdevelopment", theme);
-    themes.set("researchanddevelopment", theme);
   }
   if (track.id === "sm") themes.set("socialmedia", theme);
 }

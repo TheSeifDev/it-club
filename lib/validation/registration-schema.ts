@@ -8,7 +8,7 @@ import {
   normalizeNationalId,
 } from "./national-id.ts";
 
-export const ALLOWED_TRACKS = ["hr", "pr", "sm", "oc", "it", "rnd"] as const;
+export const ALLOWED_TRACKS = ["hr", "pr", "sm", "oc", "it"] as const;
 export type TrackId = (typeof ALLOWED_TRACKS)[number];
 
 export const ALLOWED_YEARS = ["first", "second", "third", "fourth", "other"] as const;

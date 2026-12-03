@@ -47,9 +47,10 @@ describe("canonical track identity", () => {
     }
   });
 
-  it("normalizes R&D and keeps unknown future content on the club Teal accent", () => {
-    assert.equal(getTrackTheme("R&D").color, getTrackTheme("rnd").color);
-    assert.equal(getTrackTheme("research-and-development").short, "R&D");
+  it("no longer resolves the retired R&D track and keeps unknown content on Teal", () => {
+    assert.equal(getTrackTheme("R&D").color, "#28cdb7");
+    assert.equal(getTrackTheme("rnd").color, "#28cdb7");
+    assert.equal(getTrackTheme("research-and-development").color, "#28cdb7");
     assert.equal(getTrackTheme("new-committee").color, "#28cdb7");
     assert.equal(getTrackTheme().short, "CLUB");
   });

@@ -3,13 +3,16 @@ import { DateMark } from "@/src/components/site/DateMark";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
-  formatEventDate,
-  publicEventTimeline,
-  publicEvents,
+	eventDisplayDate,
+	formatEventDate,
+	publicEventPresentation,
+	publicEvents,
   readPublicSiteContent,
   safeHref,
   validSlug,
 } from "@/src/components/site/content-utils";
+import { EventCountdown } from "@/src/components/site/events/EventCountdown";
+import { EventRegistration, EventStatusBadge } from "@/src/components/site/events/EventActions";
 import { publicMetadata } from "@/src/components/site/content-utils";
 import { SiteFrame } from "@/src/components/site/SiteUI";
 
@@ -80,17 +83,11 @@ export default async function EventDetailPage({
   const event = publicEvents(content.events).find((item) => item.slug === slug);
   if (!event) notFound();
 
-  const { upcoming, archive, undated } = publicEventTimeline(content.events);
-  const status = upcoming.some((item) => item.id === event.id)
-    ? "Upcoming"
-    : archive.some((item) => item.id === event.id)
-      ? "Past event"
-      : undated.some((item) => item.id === event.id)
-        ? "Published / date not listed"
-        : "Published event";
-  const href = safeHref(event.data.href);
-  const external = href?.startsWith("https:");
-  const hasUsableDate = Boolean(event.data.date && Number.isFinite(Date.parse(event.data.date)));
+	const presentation = publicEventPresentation(event);
+	const href = safeHref(event.data.href);
+	const external = href?.startsWith("https:");
+	const displayDate = eventDisplayDate(event);
+	const hasUsableDate = Boolean(displayDate && Number.isFinite(Date.parse(displayDate)));
 
   return (
     <SiteFrame>
@@ -106,7 +103,7 @@ export default async function EventDetailPage({
           <div className={styles.detailHeroGrid}>
             <div className={styles.detailTitleBlock}>
               <div className={styles.detailBadges}>
-                <span className={styles.statusBadge}>{status}</span>
+					<EventStatusBadge status={presentation.status} />
                 {event.data.category ? <span className={styles.categoryBadge}>{event.data.category}</span> : null}
               </div>
               <h1 className={styles.detailTitle}>{event.data.title}</h1>
@@ -114,7 +111,7 @@ export default async function EventDetailPage({
             </div>
             <div className={`${styles.iconTile} ${styles.detailIcon}`}>
               <span className={styles.tileCaption}>Published event</span>
-              <DateMark date={event.data.date} fallback="IT" />
+					<DateMark date={displayDate} fallback="IT" />
             </div>
           </div>
         </header>
@@ -126,7 +123,7 @@ export default async function EventDetailPage({
             <dl className={styles.factsList}>
               <div className={styles.factsRow}>
                 <dt className={styles.factLabel}>Date</dt>
-                <dd className={styles.factValue}>{hasUsableDate ? formatEventDate(event.data.date) : "Date not listed"}</dd>
+					<dd className={styles.factValue}>{hasUsableDate ? formatEventDate(displayDate) : "Date not listed"}</dd>
               </div>
               {event.data.time ? (
                 <div className={styles.factsRow}>
@@ -146,6 +143,12 @@ export default async function EventDetailPage({
                   <dd className={styles.factValue}>{event.data.category}</dd>
                 </div>
               ) : null}
+              {presentation.countdownTarget && presentation.countdownLabel ? (
+                <div className={styles.factsRow}>
+                  <dt className={styles.factLabel}>Countdown</dt>
+                  <dd className={styles.factValue}><EventCountdown targetAt={presentation.countdownTarget} label={presentation.countdownLabel} /></dd>
+                </div>
+              ) : null}
               {!event.data.date && !event.data.time && !event.data.location && !event.data.category ? (
                 <div className={styles.factsRow}>
                   <dt className={styles.factLabel}>Details</dt>
@@ -153,6 +156,7 @@ export default async function EventDetailPage({
                 </div>
               ) : null}
             </dl>
+            {event.data.registrationStatus ? <div className="mb-3"><EventRegistration status={event.data.registrationStatus} url={presentation.registrationUrl} /></div> : null}
             {href ? (
               <a
                 className={styles.pillLink}

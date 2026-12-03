@@ -7,6 +7,7 @@ import { EditorialHome } from "@/src/components/site/EditorialHome";
 import { editorialEvents } from "@/src/components/site/editorial-events";
 import { SiteFrame, SiteUnavailable } from "@/src/components/site/SiteUI";
 import { getTrackTheme } from "@/lib/ui/track-theme";
+import { isRetiredEntry } from "@/lib/site-content/retired";
 import {
   activeAnnouncements,
   displayResponsibilities,
@@ -40,7 +41,9 @@ export default async function HomePage() {
     committee: member.data.committee,
     scope: displayResponsibilities(member)[0] || "",
   }));
-  const tracks = publicTracks(content.tracks).map((track) => {
+  const tracks = publicTracks(content.tracks)
+    .filter((track) => !isRetiredEntry([track.slug, track.data.title, track.data.arabicTitle, track.data.committee]))
+    .map((track) => {
     const theme = getTrackTheme(track.slug || track.data.title);
     return {
       id: track.id,

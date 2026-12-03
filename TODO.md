@@ -364,5 +364,58 @@ tsc ✓ · eslint --quiet ✓ · test:pure 53/53 ✓ · build ✓ · diff --chec
 ### Delivery evidence
 Neon it-club schema + persistent login limiter applied. Owner seif.tanjiro@gmail.com provisioned privately with forced change; 14 previously public baseline records imported without draft events/members. HTTP integration covers login, pending password gating, role boundaries, publication snapshot isolation, padded category filters, optimistic revisions, session rotation/reset/disable/re-enable, origin checks and expiry; all temporary fixtures cleaned. Pure tests 63/63, tsc, scoped ESLint and production build pass. Read-only review completed and confirmed issues fixed.
 
-- [ ] Production deployment: configure CONTENT_DATABASE_URL and public content origin in deployment settings; no production merge/publish performed.
+- [x] Production deployment: PR #4 merged by the user; Neon content variables configured on existing Vercel hosting, merged main redeployed READY, actual Owner login/sign-out passed with first-password-change still required. Recruitment settings unchanged.
 - [ ] R2 activation/credentials for native image uploads; manual image URLs already supported.
+
+## 2026-12-01 — Awwwards login/dashboard + GSAP
+- [x] Replace centered login card with full-bleed asymmetric editorial login and password-change composition matching the public site.
+- [x] Redesign admin and account management into an editorial content studio, preserving real roles, editing and publication workflows.
+- [x] Add purposeful GSAP entrance, navigation, collection and editor motion, scoped cleanup, keyboard/mobile access and prefers-reduced-motion support.
+- [x] Configure Neon in existing Vercel hosting without changing recruitment settings; redeploy and open the actual Preview. Production main is READY; visual Preview card opened for commit 0b8aa71 (PR #5), deployment dpl_7Ptc2QQzehgXAq5Z3CfZqoRQfD38.
+
+### Studio validation evidence
+TypeScript, focused ESLint, production build and 63/63 pure tests passed. Independent review found and closed missing account grids and login content-box overflow; parent corrected GSAP matchMedia conditions and CSS-module class composition. Desktop 1440px and phone 390px page checks returned zero horizontal document overflow; reduced-motion login kept title/form visible. A real temporary database-backed UI review account/session was removed immediately; no content was published or changed, real Owner remains password-change-required and zero sessions remain. New visual work stays in feat/editorial-content-studio for Preview review.
+
+## تصحيح الهوية — 1 ديسمبر 2026، 13:33
+- [x] Login وpassword change بنفس public pages الفعلية: dark/glass/Logo Teal/type/gutter/pills، دون paper panel أبيض أو branding مختلف، مع نموذج واضح ووظائف الدخول كما هي.
+- [x] Dashboard وAccess بنفس الهوية العامة: مساحة عملية مقروءة، قائمة/محرر ونماذج وأدوار/نشر محفوظة، وإزالة hero الأبيض والـmicrotype والزخرفة التحريرية المنفصلة.
+- [x] GSAP واضحة مرتبطة بهذه الهوية: masks/staggers/depth/navigation/editor transitions، مع cleanup/reduced-motion/mobile/keyboard وعدم إعادة الحركات أثناء الكتابة.
+- [x] رفع التصحيح إلى فرع التصميم وPR #5 وفتح Preview؛ لا دمج أو نشر إنتاجي تلقائي. بطاقة المعاينة تعرض commit cd41f8a، deployment dpl_HJXBcdVWhRCMfE4Nz9DNRVHZHg81.
+
+### دليل تصحيح الهوية العامة
+تستخدم الواجهات .site-root وثيم public الفعلي، والشعار والـhero poster الموجودين؛ لا paper أبيض. Login الهاتف390px يعرض email عند405px وsubmit في أول شاشة، وdocument overflow0 للـLogin/Dashboard/Access. reduced-motion يحتفظ بالنموذج، وفتح المحرر لا يعيد mask عنوان workspace (inset0)، والكتابة محفوظة دون replay أو أخطاء client. الحسابات تستخدم glass22px ونص13px وشعار حقيقي. أغلقت المراجعة دورة Context في GSAP وتنسيق Access وإعادة المشهد عند فتح editor. TypeScript وscoped ESLint وproduction build و63/63 pure tests نجحت؛ جلسات وحسابات QA المؤقتة أزيلت، ولم يُحفظ أو يُنشر محتوى اختبار.
+
+## أقسام وصور وأحداث — 1 ديسمبر2026، 14:12
+- [x] تغيير sidebar إلى workspace navigation متناسقة مع public pages، وفصل OC events+hackathons وHR Store+Tracks وPR Partners على الخادم وكل API لا في UI فقط؛ Owner يدير الجميع ويعيّن القسم للحسابات.
+- [x] استعادة sidebar حديثة واحترافية (studio-chrome) على /admin و/admin/team: بطاقة workspace بالقسم والدور، أيقونات وأعداد حية ومؤشر active، Accounts/View site/حالة الوصول/تسجيل الخروج، شريط علوي رفيع، ودرج منزلق مع backdrop وحبس التركيز وEscape على ≤820px؛ تحقق 1440/390 وfocus trap والتنقل والبناء.
+- [x] أقرب حدث أول Events مع countdown وحالة near/live صادقة وخيار التسجيل المتاح/المغلق من dashboard.
+- [x] بطاقات أوسع للـsupervisor/head/vicehead/leader وصور متراكبة، وpopup الاسم والجملة والروابط المتاحة (portfolio/GitHub/LinkedIn/Instagram وغيرها)، متاحة للجوال والكيبورد.
+- [x] صور الشيت المحدد تُضغط داخل كود المشروع إلىWebP خفيف وتظهرfrontend مباشرة مع إدارة بيانات/صورة كل شخص منCMS؛ لا صورMB ولا نشر contactPII.
+- [x] رفع صور OC/المحتوى يمرFFmpeg قبلNeon، max250KiB بصيغةWebP، ورفض الملفات التي لا تحقق الحد؛ معالجة وأمان وخياراتupload حقيقية دونR2غيرمهيأ.
+- [x] حفظ وتصحيح الاختبارات والصلاحيات وPreview على فرع العمل دون دمج إنتاجي تلقائي.
+- [x] إعادة معالجة صور32شخص في public/people إلىWebP بخلفية شفافة وقصّ3:4 موحّد720×960 من نافذة ثابتة حول الوجه: وجه27% من الارتفاع، مركزه على خط منتصف الكانفس، وأعلى الرأس على نفس الخط للجميع؛ إزالة جزر alpha الصغيرة، جودة≤160KiB وإجمالي≈1.6MB، والأصول محفوظة خارج الريبو.
+- [x] حذف قسم "In the frame / every board" بالكامل من صفحةCommunity، واستبدال خط القيادة القديم بقسم spotlight واحد في المنتصف (مرحلة صورة كبيرة، شعاع وضوء أرضية وشارة دور، تبويبان Head/ViceHead يبدّلان الصورة والاسم بحركةclip-path، أسهم الكيبورد وHome/End، والنقر على الصورة يفتح ملف الشخصية) مع دعمreduced-motion، ومساحة صورة بارتفاع ثابت في بطاقات الدليل لتطابق حجم وموضع كل صورة.
+
+- [x] حذف قسم الفهرس (HoverIndex) وبطاقة الـhover من صفحةCommunity نهائياً؛ الصفحة الآن Hero ثم spotlight القيادة (I) ثم دليل الأعضاء (II).
+- [x] إصلاح تراكب الصور في الـspotlight: الصورة غير النشطة مخفية بـopacity-0 من أول render بدل ما تظهر فوق التانية لحد أول تبديل.
+- [x] حذف R&D نهائياً من الواجهات العامة: المسارات الثابتة والـCMS (فلتر `isRetiredEntry` مشترك في الرئيسية و/tracks وCommunity)، بيانات التسجيل، صفحة المسارات القديمة، الفوتر، خيارات المتحدثين، أيقونة المسار السادس، نصوص الأحداث، تبويبات الإدارة وALLOWED_TRACKS؛ وسجلا rnd (board/track) في قاعدة المعاينة تحوّلا لمسودة. القيم القديمة rnd تبقى قابلة للقراءة في البيانات المخزنة حتى لا تتعطل سجلات قديمة.
+### دليل التنفيذ — أقسام وصور وأحداث
+حُفظت الميزات في commit c52fd60 على PR #5 فقط؛ Vercel Preview deployment 4hBz2N4pe3swM5Ua7t77k1WvQZ71 نجح. قاعدة Preview هي Neon branch مستقلة content-studio-preview؛ migrations003/004 واستيراد43شخص وStore هناك فقط، ومتغير Vercel Secret خاص بالفرع دون تغيير Production. صور32شخص بحجم16,012–241,352بايت (كلها≤250KiB)؛11بلا صورة متاحة، ولا جمل أو روابط اجتماعية مخترعة. نجح81pure tests و73HTTP checks مع إزالةfixtures، TypeScript وproduction build، وESLint دون أخطاء مع تحذيرين قديمين. فحص1440/390أكد no-overflow قبل استعادة sidebar وpopup portal/inert/Tab/Escape/focus restoration وOwner login/signout الفعلي. إطلاق الإنتاج يتطلب migrations003/004 على قاعدة المحتوى الإنتاجية واستيرادالبياناتالمراجعة بشكل صريح؛ لم يُدمجPR ولم يتغيرباسوردOwner أوlegacy recruitment.
+
+## Laptop opening — 2 December 2026
+
+- [x] استبدال مقدمة التحميل النصية بلابتوب CSS داكن في المنتصف وشاشة سوداء بأسلوب terminal، ومؤشر متحرك يضغط عليها. عند النقرة يبدأ فيديو الهيرو نفسه ويتوسع اللابتوب والشاشة معًا حتى يغطي الفيديو المتصفح؛ لا فيديو مكرر ولا إعادة تشغيل أو رجوع إلى مربع صغير، ولا شبكة خلفية أو صور جديدة ثقيلة.
+- [x] فيديو الهيرو يستمر ملء الشاشة وتدخل فوقه العناوين؛ تم الحفاظ على scroll statement وتحكم pause/play. المقدمة مرة لكل session على الرئيسية فقط، مع Skip/Escape وreduced-motion/no-JS وwatchdog واسترداد resize/hidden tab، وإرجاع inert وLenis والتركيز.
+- [x] خمس اختبارات geometry جديدة (86 pure checks إجمالاً) وQA مرور 1440/390 وحالات Skip/Escape/resize/motion/video error/storage/no-JS/watchdog. التفاصيل في `docs/laptop-opening.md`.
+
+### Laptop / hero refinement — 2 December 2026
+
+- [x] بناءً على التوضيح الأخير: الـhero مرحلة واحدة بطول viewport، من غير sticky runway ‏250svh أو تبديل العنوان إلى statement أثناء السكرول. يظل عنوان IT Club والفيديو والأزرار ثم تتحرك الصفحة طبيعيًا إلى About.
+- [x] تصغير اللابتوب إلى 130–240px على الديسكتوب و34vw على الموبايل، ووضع اللوجو الموجود بدل النص في وسط الشاشة السوداء. التكبير الآن 4.6 ثانية من نفس لحظة تشغيل الفيديو عند النقرة، وwatchdog ‏10.5 ثانية يناسب المدة الجديدة. مفتاح session بالإصدار v2 لإظهار التعديل للزائر السابق مرة واحدة.
+- [x] TypeScript وscoped ESLint و86 pure tests، وفحص متصفح 1440/390 لحجم البداية واللوجو والتكبير الأبطأ واستمرار نفس مشغّل الفيديو، وغياب المرحلة الثانية وارتفاع hero واحد وحركة السكرول الطبيعية، نجحوا.
+
+### Editorial hero redesign — 2 December 2026
+
+- [x] إزالة عنوان IT Club الكبير في منتصف الفيديو؛ تكوين تحريري على اليسار بعنوان Build beyond / the classroom. وشعار كتابي صغير ووصف مختصر وأزرار Community وTracks متجاورة تحته. إبقاء الفيديو بارزًا يمينًا، وإزالة metadata العلوية وrotator القديم لصالح footer بسيط بالهوية والمكان ورابط About.
+- [x] تصميم موبايل مستقل بنص في الجزء السفلي وتدرج قراءة مناسب، من غير بطاقة أو خطوط شبكة أو مرحلة سكرول ثانية. دخول GSAP أخف لسطري العنوان ثم الوصف والأزرار. تدرج القراءة الجديد يظهر بسلاسة في آخر 0.7 ثانية من نفس حركة اللابتوب؛ الفيديو نفسه والحجم الصغير واللوجو ومدة التكبير 4.6 ثانية محفوظين.
+- [x] TypeScript وscoped ESLint و86 pure tests نجحوا. التصميم يحتفظ بالـfocus-visible وreduced-motion وno-JS؛ فحوص المتصفح تغطي desktop/tablet/mobile والمقدمة المتصلة بنفس مشغّل الفيديو.

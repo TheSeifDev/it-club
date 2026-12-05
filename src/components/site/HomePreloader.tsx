@@ -9,9 +9,9 @@ import styles from "./home-preloader.module.css";
 export const PRELOADER_EVENT = "itc:preloader-done";
 export const PRELOADER_PLAY_EVENT = "itc:preloader-play";
 const SESSION_KEY = "itc-laptop-intro-v2";
-const CLICK_AT = 0;
+const CLICK_AT = 1.8;
 const ZOOM_DURATION = 4.6;
-const FULLSCREEN_AT = 4.6;
+const FULLSCREEN_AT = CLICK_AT + ZOOM_DURATION;
 
 /** CSS-first, home-only, once/session; a watchdog releases even late hydration. */
 const BOOT = `(function(){try{var d=document.documentElement;if(location.pathname!=="/"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;try{if(sessionStorage.getItem("${SESSION_KEY}"))return;sessionStorage.setItem("${SESSION_KEY}","1")}catch(e){}d.classList.add("itc-preloading");setTimeout(function(){if(d.classList.contains("itc-preloading")){d.classList.remove("itc-preloading","itc-preloader-playing");window.dispatchEvent(new Event("${PRELOADER_EVENT}"))}},10500)}catch(e){}})();`;
@@ -77,7 +77,7 @@ export function HomePreloader() {
     document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", onMotion);
 
-    if (!film || !media || !screen || !laptop || !cursor || !ring || !black) {
+    if (!film || !media || !screen || !laptop || !video || !cursor || !ring || !black) {
       finish();
     } else {
       // Explicit percent coordinates avoid GSAP inferring a different origin
@@ -102,23 +102,23 @@ export function HomePreloader() {
           .fromTo(laptop, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .65, ease: "power3.out" }, 0)
           .to(cursor, { opacity: 1, duration: .2 }, .8)
           .to(cursor, { x: target.x, y: target.y, duration: .9, ease: "power3.inOut" }, .85)
-          .to(cursor, { scale: .82, duration: .1, ease: "power2.in" }, .7)
+          .to(cursor, { scale: .82, duration: .1, ease: "power2.in" }, CLICK_AT - .1)
           .call(() => {
             element.dataset.preloaderPhase = "opening";
             html.classList.add("itc-preloader-playing");
-            // The real hero video starts immediately since CLICK_AT is 0.
+            // The real hero video starts in the same task as the simulated click.
             window.dispatchEvent(new Event(PRELOADER_PLAY_EVENT));
-            void video?.play().catch(() => undefined); // compressed poster remains on failure
-          }, [], 0)
-          .set(shade ?? [], { opacity: 0 }, 0)
-          .set(film, { visibility: "visible" }, 0)
-          .to(film, { opacity: 1, duration: .18, ease: "none" }, 0)
-          .to(black, { opacity: 0, duration: .18, ease: "none" }, 0)
-          .to(ring, { opacity: .8, scale: 1, duration: .18 }, 0)
-          .to(cursor, { scale: 1, duration: .14 }, .08)
-          .to(ring, { opacity: 0, scale: 1.6, duration: .4 }, .18)
-          .to(cursor, { opacity: 0, duration: .25 }, .23)
-          .to("[data-laptop-meta]", { opacity: 0, duration: .3 }, 0)
+            void video.play().catch(() => undefined); // compressed poster remains on failure
+          }, [], CLICK_AT)
+          .set(shade ?? [], { opacity: 0 }, CLICK_AT)
+          .set(film, { visibility: "visible" }, CLICK_AT)
+          .to(film, { opacity: 1, duration: .18, ease: "none" }, CLICK_AT)
+          .to(black, { opacity: 0, duration: .18, ease: "none" }, CLICK_AT)
+          .to(ring, { opacity: .8, scale: 1, duration: .18 }, CLICK_AT)
+          .to(cursor, { scale: 1, duration: .14 }, CLICK_AT + .08)
+          .to(ring, { opacity: 0, scale: 1.6, duration: .4 }, CLICK_AT + .18)
+          .to(cursor, { opacity: 0, duration: .25 }, CLICK_AT + .23)
+          .to("[data-laptop-meta]", { opacity: 0, duration: .3 }, CLICK_AT)
           // The bezel and live film enlarge together. The film is not duplicated.
           .to(laptop, {
             ...geometry.device, duration: ZOOM_DURATION, ease: "power2.inOut",
@@ -129,7 +129,7 @@ export function HomePreloader() {
               gsap.set(film, { clipPath: projection.clip });
               gsap.set(media, projection.media);
             },
-          }, FULLSCREEN_AT)
+          }, CLICK_AT)
           .set(film, { clipPath: "inset(0px 0px 0px 0px round 0px)" }, FULLSCREEN_AT)
           .to(shade ?? [], { opacity: 1, duration: .7, ease: "none" }, FULLSCREEN_AT - .7)
           .set(element, { attr: { "data-preloader-phase": "fullscreen" } }, FULLSCREEN_AT)

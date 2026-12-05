@@ -105,7 +105,7 @@ export function HeroVideo({
           aria-label={playing ? "Pause background video" : "Play background video"}
           data-cursor={playing ? "Pause" : "Play"}
         >
-          <span aria-hidden="true" className={`block size-1.5 rounded-full ${playing ? "bg-[var(--site-sky-ink)] shadow-[0_0_10px_var(--site-sky-ink)]" : "bg-[var(--site-mist)]"}`} />
+          <span aria-hidden="true" className={`block size-1.5 rounded-full ${playing ? "bg-[var(--site-sky-ink)] shadow-[0_0_10px_var(--site-sky-ink)]" : "bg-[rgb(255_255_255_/_70%)]"}`} />
           <span>{playing ? "Pause film" : "Play film"}</span>
         </button>
       ) : null}

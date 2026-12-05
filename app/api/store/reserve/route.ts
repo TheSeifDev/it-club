@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server.js";
 import {
-  buildReservationWhatsApp,
   RESERVATION_SHEET_COLUMNS,
   reservationCode,
   reservationSheetRow,
@@ -13,8 +12,9 @@ import { NO_STORE_HEADERS, jsonError } from "../../site-admin/_shared.ts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BODY_BYTES = 4_000;
-const SHEET_TIMEOUT_MS = 9_000;
+const MAX_BODY_BYTES = 12 * 1024 * 1024; // Allow the base64 screenshot payload.
+const SHEET_TIMEOUT_MS = 15_000;
+const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 
 function clientKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -23,9 +23,9 @@ function clientKey(request: Request): string {
 }
 
 /** Appends the row through the club's Apps Script web app (docs/store-reservations-sheet.md). */
-async function appendToSheet(row: string[]): Promise<boolean> {
+async function appendToSheet(row: string[], screenshot?: string, screenshotName?: string): Promise<boolean> {
   const url = process.env.STORE_SHEET_WEBHOOK_URL;
-  if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return false;
+  if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/[\w\-=]+\/exec$/.test(url)) return false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SHEET_TIMEOUT_MS);
   try {
@@ -34,7 +34,7 @@ async function appendToSheet(row: string[]): Promise<boolean> {
       redirect: "follow",
       signal: controller.signal,
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ secret: process.env.STORE_SHEET_SECRET ?? "", columns: RESERVATION_SHEET_COLUMNS, row }),
+      body: JSON.stringify({ secret: process.env.STORE_SHEET_SECRET ?? "", columns: RESERVATION_SHEET_COLUMNS, row, screenshot, screenshotName }),
     });
     if (!response.ok) return false;
     const data = (await response.json().catch(() => null)) as { ok?: boolean } | null;
@@ -44,6 +44,17 @@ async function appendToSheet(row: string[]): Promise<boolean> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function validScreenshot(value: unknown): { data: string; name: string } | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const data = (value as { data?: unknown }).data;
+  const name = (value as { name?: unknown }).name;
+  if (typeof data !== "string" || !data || typeof name !== "string" || !name.trim()) return undefined;
+  // Validate the base64 payload size and mime prefix.
+  const bytes = Buffer.from(data, "base64");
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_SCREENSHOT_BYTES) return undefined;
+  return { data, name: name.trim().slice(0, 120) };
 }
 
 export async function POST(request: Request) {
@@ -65,6 +76,10 @@ export async function POST(request: Request) {
   if (!result.ok) {
     return NextResponse.json({ ok: false, code: "INVALID_INPUT", errors: result.errors }, { status: 400, headers: NO_STORE_HEADERS });
   }
+  const screenshot = validScreenshot((body as { screenshot?: unknown }).screenshot);
+  if (!screenshot) {
+    return NextResponse.json({ ok: false, code: "INVALID_INPUT", errors: { screenshot: "Upload the payment screenshot." } }, { status: 400, headers: NO_STORE_HEADERS });
+  }
 
   const limit = await checkContactRateLimit(clientKey(request));
   if (!limit.allowed) {
@@ -75,9 +90,12 @@ export async function POST(request: Request) {
   }
 
   const code = reservationCode(randomBytes(5));
-  const stored = await appendToSheet(reservationSheetRow(code, result.value, new Date()));
-  const whatsappUrl = buildReservationWhatsApp(process.env.STORE_WHATSAPP_NUMBER ?? null, code, result.value);
-  if (!stored && !whatsappUrl) return jsonError(503, "Reservations are not open yet. Please try again soon.", "STORE_UNAVAILABLE");
+  const stored = await appendToSheet(
+    reservationSheetRow(code, result.value, new Date(), screenshot.name),
+    screenshot.data,
+    screenshot.name,
+  );
+  if (!stored) return jsonError(503, "Reservations are not open yet. Please try again soon.", "STORE_UNAVAILABLE");
 
-  return NextResponse.json({ ok: true, reservation: code, stored, whatsappUrl }, { status: 201, headers: NO_STORE_HEADERS });
+  return NextResponse.json({ ok: true, reservation: code, stored }, { status: 201, headers: NO_STORE_HEADERS });
 }

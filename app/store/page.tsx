@@ -26,8 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const VEST_FRONT = { src: "/store/vest-front.webp", width: 356, height: 515 };
 const VEST_BACK = { src: "/store/vest-back.webp", width: 357, height: 514 };
 const FIELD = [
-  { src: "/manus-storage/club-in-action-01_cfc54ef8.webp", alt: "IT Club members wearing their vests together at a university event" },
-  { src: "/manus-storage/club-in-action-02_18620573.webp", alt: "An IT Club member in the club vest representing the team during a session" },
+  { src: "/store/vest-1.jpeg", alt: "IT Club members wearing their vests together at a university event" },
+  { src: "/store/vest-2.jpeg", alt: "An IT Club member in the club vest representing the team during a session" },
 ] as const;
 
 /** Only details visible in the supplied product photograph. */

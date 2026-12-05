@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   committeeLabel,
-  reservationAttachments,
   STORE_BUNDLE_PRICE_EGP,
   STORE_COMMITTEES,
-  STORE_POSITIONS,
   STORE_VEST_SIZES,
+  STORE_PAYMENT_NUMBER,
   validateReservation,
   type ReservationField,
   type StoreCommittee,
   type StoreEdition,
-  type StoreEligibility,
-  type StorePosition,
   type StoreVestSize,
 } from "@/lib/store/catalog";
 
 type Errors = Partial<Record<ReservationField, string>>;
-type Done = { code: string; stored: boolean; whatsappUrl: string | null };
+type Done = { code: string; stored: boolean };
 
 const label = "m-0 text-[.6rem] font-medium uppercase tracking-[.16em] text-[var(--site-mist)]";
 const input =
@@ -155,14 +152,17 @@ function KitCard({
   );
 }
 
-/** One person, one kit: a reservation, not a cart. Rules live in lib/store/catalog. */
+/** One person, one kit: a reservation with payment screenshot uploaded to the sheet. */
 export default function StoreReservation() {
   const [edition, setEdition] = useState<StoreEdition | null>(null);
-  const [chosenEligibility, setEligibility] = useState<StoreEligibility | null>(null);
   const [name, setName] = useState("");
   const [academicId, setAcademicId] = useState("");
   const [committee, setCommittee] = useState<StoreCommittee | null>(null);
   const [vestSize, setVestSize] = useState<StoreVestSize | null>(null);
+  const [phone, setPhone] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [website, setWebsite] = useState("");
   const [serverErrors, setErrors] = useState<Errors>({});
   const [tried, setTried] = useState(false);
@@ -171,43 +171,84 @@ export default function StoreReservation() {
   const [done, setDone] = useState<Done | null>(null);
   const ids = useId();
 
-  const [position, setPosition] = useState<StorePosition | null>(null);
-  // Main board members reserving ID-only are eligible by role.
-  const eligibility = chosenEligibility ?? (edition === "id" && position === "Main board" ? "main-board" : null);
-  const payload = { edition, eligibility, name, academicId, position, committee, vestSize };
+  // Validate on render to catch invalid state early
+  const payload = { edition, eligibility: null, name, academicId, committee, vestSize, phone };
   const check = validateReservation(payload);
-  // Live once the visitor has tried to submit; server errors only until the next valid state.
   const shown: Errors = !tried ? {} : check.ok ? serverErrors : check.errors;
-  const attachments = reservationAttachments({ edition: edition ?? "full", eligibility });
 
   useEffect(() => {
-    if (!done?.whatsappUrl) return;
-    const timer = window.setTimeout(() => window.location.assign(done.whatsappUrl!), 2200);
-    return () => window.clearTimeout(timer);
-  }, [done]);
+    return () => {
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
+    };
+  }, [screenshotPreview]);
+
+  async function onScreenshotChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrors((prev) => ({ ...prev, screenshot: "Choose an image file (PNG, JPG or WebP)." }));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setErrors((prev) => ({ ...prev, screenshot: "The image is too large. Keep it under 8 MB." }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, screenshot: undefined }));
+    setScreenshot(file);
+    setScreenshotPreview(URL.createObjectURL(file));
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setTried(true);
     setErrors({});
-    if (!check.ok) {
+    // Re-validate with current state to ensure KitCard selection is captured
+    const currentPayload = { edition, eligibility: null, name, academicId, committee, vestSize, phone };
+    const currentCheck = validateReservation(currentPayload);
+    if (!currentCheck.ok) {
+      setErrors(currentCheck.errors);
       const first = document.querySelector<HTMLElement>("[data-reserve-form] [aria-invalid='true'], [data-reserve-form] [role='alert']");
+      first?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!screenshot) {
+      setErrors((prev) => ({ ...prev, screenshot: "Upload the payment screenshot." }));
+      const first = document.querySelector<HTMLElement>("[data-reserve-form] [role='alert']");
       first?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setStatus("sending");
     setMessage("");
     try {
+      // Convert the screenshot to base64 so the server can store it in the sheet.
+      const screenshotBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result ?? "");
+          const base64 = result.split(",")[1];
+          if (!base64) {
+            reject(new Error("Invalid screenshot format."));
+          } else {
+            resolve(base64);
+          }
+        };
+        reader.onerror = () => reject(new Error("Could not read the screenshot."));
+        reader.readAsDataURL(screenshot);
+      });
+      if (!screenshotBase64) {
+        setErrors((prev) => ({ ...prev, screenshot: "Could not process the screenshot. Try again." }));
+        setStatus("error");
+        return;
+      }
       const response = await fetch("/api/store/reserve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, website }),
+        body: JSON.stringify({ ...currentPayload, website, screenshot: { data: screenshotBase64, name: screenshot.name } }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         reservation?: string;
         stored?: boolean;
-        whatsappUrl?: string | null;
         errors?: Errors;
         error?: string;
       };
@@ -217,21 +258,20 @@ export default function StoreReservation() {
         setMessage(data.error ?? "We couldn’t save the reservation. Try again in a moment.");
         return;
       }
-      setDone({ code: data.reservation, stored: Boolean(data.stored), whatsappUrl: data.whatsappUrl ?? null });
+      setDone({ code: data.reservation, stored: Boolean(data.stored) });
       setStatus("idle");
-    } catch {
+    } catch (error) {
       setStatus("error");
-      setMessage("Connection lost. Check your internet and try again.");
+      setMessage(error instanceof Error ? error.message : "Connection lost. Check your internet and try again.");
     }
   }
 
   const slipRows: Array<[string, string]> = [
-    ["Kit", edition === "full" ? "Vest + ID + lanyard" : edition === "id" ? "ID card + lanyard" : "—"],
-    ...(edition === "id" ? ([["Eligibility", eligibility === "main-board" ? "Main board" : eligibility === "already-paid" ? "Already paid" : "—"]] as Array<[string, string]>) : []),
+    ["Kit", edition === "full" ? "Vest + ID + lanyard" : "—"],
     ["Name", name.trim() || "—"],
     ["Academic ID", academicId.trim() || "—"],
-    ["Position", position ?? "—"],
     ["Committee", committee ? committeeLabel(committee) : "—"],
+    ["Phone", phone || "—"],
     ...(edition === "full" ? ([["Vest size", vestSize ?? "—"]] as Array<[string, string]>) : []),
   ];
 
@@ -260,25 +300,6 @@ export default function StoreReservation() {
                 </p>
               }
             />
-            <KitCard
-              selected={edition === "id"}
-              onSelect={() => setEdition("id")}
-              letter="B"
-              kicker="Edition B · Eligible members"
-              title="ID card + lanyard"
-              body="For members who already paid before, or Main board."
-              price={<p className="m-0 text-[.95rem] text-[var(--site-copy)]">Included — no new payment</p>}
-            >
-              {edition === "id" ? (
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="ID-only eligibility">
-                  {(["already-paid", "main-board"] as const).map((item) => (
-                    <button aria-checked={eligibility === item} className={chip(eligibility === item)} key={item} onClick={() => setEligibility(item)} role="radio" type="button">
-                      {item === "already-paid" ? "I already paid" : "I’m Main board"}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </KitCard>
           </div>
           <FieldError id={`${ids}-edition`} message={shown.edition ?? shown.eligibility} />
         </Step>
@@ -316,10 +337,23 @@ export default function StoreReservation() {
               <FieldError id={`${ids}-aid`} message={shown.academicId} />
             </label>
             <div className="col-span-full">
-              <Choice name="position" legend="Position" options={STORE_POSITIONS.map((item) => ({ value: item, label: item }))} value={position} onChange={setPosition} error={shown.position} />
+              <Choice name="committee" legend="Committee" options={STORE_COMMITTEES.map((item) => ({ value: item.value, label: item.label }))} value={committee} onChange={setCommittee} error={shown.committee} />
             </div>
             <div className="col-span-full">
-              <Choice name="committee" legend="Committee" options={STORE_COMMITTEES.map((item) => ({ value: item.value, label: item.label }))} value={committee} onChange={setCommittee} error={shown.committee} />
+              <label className="block min-w-0">
+                <span className={label}>Phone number</span>
+                <input
+                  aria-describedby={shown.phone ? `${ids}-phone` : undefined}
+                  aria-invalid={Boolean(shown.phone)}
+                  autoComplete="tel"
+                  className={input}
+                  maxLength={15}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="Your phone number"
+                  value={phone}
+                />
+                <FieldError id={`${ids}-phone`} message={shown.phone} />
+              </label>
             </div>
             {edition === "full" ? (
               <div className="col-span-full">
@@ -331,6 +365,38 @@ export default function StoreReservation() {
             Website
             <input autoComplete="off" onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} value={website} />
           </label>
+        </Step>
+
+        <Step number="03" title="Payment" arabic="الدفع">
+          <div className="rounded-[16px] bg-[var(--site-glass-soft)] p-[clamp(18px,2vw,28px)] shadow-[inset_0_0_0_1px_var(--site-glass-border)]">
+            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {STORE_BUNDLE_PRICE_EGP} to</p>
+            <p className="mt-2 mb-0 text-[clamp(2rem,3.4vw,3.2rem)] font-normal leading-none tracking-[-.06em] tabular-nums">{STORE_PAYMENT_NUMBER}</p>
+            <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">Pay the full amount to this Vodafone Cash number, then upload the screenshot below.</p>
+            <div className="mt-6">
+              <span className={label}>Payment screenshot</span>
+              <label
+                className={`mt-2.5 flex min-h-[150px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[14px] border-2 border-dashed px-6 py-8 text-center transition ${
+                  screenshot ? "border-[var(--site-sky-ink)] bg-[rgb(40_205_183_/_.06)]" : "border-[rgb(255_255_255_/_.18)] bg-[var(--site-glass-soft)] hover:border-[rgb(255_255_255_/_.35)]"
+                }`}
+              >
+                {screenshotPreview ? (
+                  <>
+                    <img src={screenshotPreview} alt="Payment screenshot preview" className="max-h-40 rounded-lg object-contain" />
+                    <span className="text-[.72rem] text-[var(--site-sky-ink)]">{screenshot?.name}</span>
+                    <span className="text-[.66rem] text-[var(--site-mist)]">Click to change</span>
+                  </>
+                ) : (
+                  <>
+                    <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-[var(--site-sky)] text-[1.4rem] text-[var(--site-night)]">↑</span>
+                    <span className="text-[.82rem] text-[var(--site-ink)]">Upload payment screenshot</span>
+                    <span className="text-[.68rem] text-[var(--site-mist)]">PNG, JPG or WebP · max 8 MB</span>
+                  </>
+                )}
+                <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={onScreenshotChange} />
+              </label>
+              <FieldError id={`${ids}-screenshot`} message={shown.screenshot} />
+            </div>
+          </div>
         </Step>
       </div>
 
@@ -351,7 +417,7 @@ export default function StoreReservation() {
           </dl>
           <div className="flex items-end justify-between gap-3 px-[clamp(20px,2.2vw,30px)] pt-6">
             <span className="text-[.64rem] uppercase tracking-[.12em] text-[var(--site-mist)]">Total</span>
-            <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{edition === "id" ? "EGP 0" : `EGP ${STORE_BUNDLE_PRICE_EGP}`}</strong>
+            <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">EGP {STORE_BUNDLE_PRICE_EGP}</strong>
           </div>
 
           {/* Perforation */}
@@ -365,49 +431,18 @@ export default function StoreReservation() {
               <div>
                 <p className="m-0 text-[.6rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">{done.stored ? "Reserved · saved to the club sheet" : "Reserved"}</p>
                 <p className="mt-3 mb-0 text-[clamp(2.2rem,3.6vw,3.2rem)] leading-none tracking-[-.04em] tabular-nums">{done.code}</p>
-                <p className="mt-4 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">
-                  {done.whatsappUrl ? "Opening WhatsApp — send the message with:" : "Keep this code. The team will reach out to collect:"}
-                </p>
-                <ol className="mt-3 mb-0 grid list-none gap-2 p-0">
-                  {attachments.map((item, index) => (
-                    <li className="flex gap-3 text-[.76rem] text-[var(--site-ink)]" key={item.en}>
-                      <span className="tabular-nums text-[var(--site-sky-ink)]">0{index + 1}</span>
-                      <span>
-                        {item.en}
-                        <span className="block font-[family-name:var(--font-alexandria)] text-[.7rem] text-[var(--site-mist)]" dir="rtl" lang="ar">
-                          {item.ar}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-                {done.whatsappUrl ? (
-                  <a
-                    className="group/wa mt-6 inline-flex min-h-[56px] w-full items-center justify-between gap-4 rounded-full bg-[var(--site-sky)] px-6 text-[.78rem] font-semibold text-[var(--site-night)]! transition hover:bg-[var(--site-sky-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-sky-ink)]"
-                    href={done.whatsappUrl}
-                  >
-                    <span>Continue on WhatsApp</span>
-                    <span aria-hidden="true" className="transition-transform duration-500 group-hover/wa:rotate-45">↗</span>
-                  </a>
-                ) : null}
+                <p className="mt-4 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Your reservation is on the sheet. Keep this code for reference.</p>
               </div>
             ) : (
               <div>
-                <p className={label}>Next, on WhatsApp</p>
-                <ol className="mt-3 mb-0 grid list-none gap-2 p-0">
-                  {attachments.map((item, index) => (
-                    <li className="flex gap-3 text-[.74rem] text-[var(--site-copy)]" key={item.en}>
-                      <span className="tabular-nums text-[var(--site-sky-ink)]">0{index + 1}</span>
-                      <span>{item.en}</span>
-                    </li>
-                  ))}
-                </ol>
+                <p className={label}>Your reservation</p>
+                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {STORE_BUNDLE_PRICE_EGP} to {STORE_PAYMENT_NUMBER}, upload the screenshot, then reserve.</p>
                 <button
                   className="group/order relative mt-6 inline-flex min-h-[56px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[var(--site-sky)] px-6 text-[.78rem] font-semibold text-[var(--site-night)] transition hover:bg-[var(--site-sky-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-sky-ink)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                   disabled={status === "sending"}
                   type="submit"
                 >
-                  <span>{status === "sending" ? "Reserving…" : "Reserve my kit"}</span>
+                  <span>{status === "sending" ? "Saving…" : "Reserve my kit"}</span>
                   <span aria-hidden="true" className="transition-transform duration-500 group-hover/order:rotate-45">↗</span>
                 </button>
                 {status === "error" ? (
@@ -416,7 +451,7 @@ export default function StoreReservation() {
                   </p>
                 ) : null}
                 <p className="mt-4 mb-0 font-[family-name:var(--font-alexandria)] text-[.7rem] leading-[1.8] text-[var(--site-mist)]" dir="rtl" lang="ar">
-                  الحجز لشخص واحد. بعد الحجز هتتحول على واتساب تبعت صورتك والسكرين بالكود.
+                  الحجز لشخص واحد. ادفع 250 جنيه على {STORE_PAYMENT_NUMBER} وارفع سكرين الدفع هنا.
                 </p>
               </div>
             )}

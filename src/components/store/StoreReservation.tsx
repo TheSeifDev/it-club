@@ -5,6 +5,7 @@ import {
   committeeLabel,
   STORE_BUNDLE_PRICE_EGP,
   STORE_COMMITTEES,
+  STORE_EDITIONS,
   STORE_VEST_SIZES,
   STORE_PAYMENT_NUMBER,
   validateReservation,
@@ -92,12 +93,18 @@ function Step({ number, title, arabic, children }: { number: string; title: stri
 }
 
 function KitCard({
+  selectable = false,
+  selected = true,
+  onSelect,
   letter,
   kicker,
   title,
   body,
   price,
 }: {
+  selectable?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
   letter: string;
   kicker: string;
   title: string;
@@ -105,29 +112,52 @@ function KitCard({
   price: React.ReactNode;
 }) {
   return (
-    <div className="relative isolate flex min-h-[210px] flex-col overflow-hidden rounded-[18px] bg-[rgb(40_205_183_/_.1)] p-[clamp(20px,2.2vw,30px)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.55)]">
+    <div
+      className={`group/kit relative isolate flex min-h-[210px] flex-col overflow-hidden rounded-[18px] p-[clamp(20px,2.2vw,30px)] transition-[background-color,box-shadow] duration-500 motion-reduce:transition-none ${
+        selected
+          ? "bg-[rgb(40_205_183_/_.1)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.55)]"
+          : "bg-white/[.025] shadow-[inset_0_0_0_1px_var(--site-glass-border)] hover:bg-white/[.045]"
+      }`}
+    >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-[.05em] -bottom-[.22em] -z-[1] text-[clamp(8rem,13vw,13rem)] leading-none tracking-[-.09em] text-transparent [-webkit-text-stroke:1px_rgb(82_232_209_/_.5)]"
+        className={`pointer-events-none absolute -right-[.05em] -bottom-[.22em] -z-[1] text-[clamp(8rem,13vw,13rem)] leading-none tracking-[-.09em] text-transparent transition-[-webkit-text-stroke-color] duration-500 [-webkit-text-stroke:1px_rgb(255_255_255_/_.12)] ${
+          selected ? "[-webkit-text-stroke-color:rgb(82_232_209_/_.5)]" : ""
+        }`}
       >
         {letter}
       </span>
-      <div className="relative flex items-start justify-between gap-3">
+      {selectable ? (
+        <button
+          aria-checked={selected}
+          className="absolute inset-0 z-0 rounded-[18px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--site-sky-ink)]"
+          onClick={onSelect}
+          role="radio"
+          type="button"
+        >
+          <span className="sr-only">{title}</span>
+        </button>
+      ) : null}
+      <div className="pointer-events-none relative flex items-start justify-between gap-3">
         <p className="m-0 text-[.6rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">{kicker}</p>
-        <span className="rounded-full bg-[var(--site-sky)] px-3 py-1.5 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-night)]">
-          Included
+        <span
+          className={`rounded-full px-3 py-1.5 text-[.58rem] uppercase tracking-[.14em] transition duration-500 ${
+            selected ? "bg-[var(--site-sky)] text-[var(--site-night)]" : "bg-white/[.06] text-[var(--site-mist)]"
+          }`}
+        >
+          {selectable ? (selected ? "Reserving" : "Select") : "Included"}
         </span>
       </div>
-      <h3 className="relative mt-5 mb-0 text-[clamp(1.6rem,2.4vw,2.4rem)] font-normal leading-[1] tracking-[-.065em]">{title}</h3>
-      <p className="relative mt-3 mb-0 max-w-[44ch] text-[.78rem] leading-[1.75] text-[var(--site-copy)]">{body}</p>
-      <div className="relative mt-auto pt-7">{price}</div>
+      <h3 className="pointer-events-none relative mt-5 mb-0 text-[clamp(1.6rem,2.4vw,2.4rem)] font-normal leading-[1] tracking-[-.065em]">{title}</h3>
+      <p className="pointer-events-none relative mt-3 mb-0 max-w-[44ch] text-[.78rem] leading-[1.75] text-[var(--site-copy)]">{body}</p>
+      <div className="pointer-events-none relative mt-auto pt-7">{price}</div>
     </div>
   );
 }
 
 /** One person, one kit: a reservation with payment screenshot uploaded to the sheet. */
-export default function StoreReservation() {
-  const [edition] = useState<StoreEdition>("full");
+export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?: boolean }) {
+  const [edition, setEdition] = useState<StoreEdition>(allowIdOnly ? "id" : "full");
   const [name, setName] = useState("");
   const [academicId, setAcademicId] = useState("");
   const [committee, setCommittee] = useState<StoreCommittee | null>(null);
@@ -145,8 +175,11 @@ export default function StoreReservation() {
   const idempotencyKeyRef = useRef<string | null>(null);
   const ids = useId();
 
+  const activeEdition = allowIdOnly ? edition : "full";
+  const priceEgp = STORE_EDITIONS[activeEdition].priceEgp;
+
   // Validate on render to catch invalid state early
-  const payload = { edition, eligibility: null, name, academicId, committee, vestSize, phone };
+  const payload = { edition: activeEdition, eligibility: null, name, academicId, committee, vestSize: activeEdition === "full" ? vestSize : null, phone };
   const check = validateReservation(payload);
   const shown: Errors = !tried ? {} : check.ok ? serverErrors : check.errors;
 
@@ -177,7 +210,15 @@ export default function StoreReservation() {
     setTried(true);
     setErrors({});
     // Re-validate with current state to ensure KitCard selection is captured
-    const currentPayload = { edition, eligibility: null, name, academicId, committee, vestSize, phone };
+    const currentPayload = {
+      edition: activeEdition,
+      eligibility: null,
+      name,
+      academicId,
+      committee,
+      vestSize: activeEdition === "full" ? vestSize : null,
+      phone,
+    };
     const currentCheck = validateReservation(currentPayload);
     if (!currentCheck.ok) {
       setErrors(currentCheck.errors);
@@ -251,12 +292,12 @@ export default function StoreReservation() {
   }
 
   const slipRows: Array<[string, string]> = [
-    ["Kit", edition === "full" ? "Vest + ID + lanyard" : "—"],
+    ["Kit", STORE_EDITIONS[activeEdition].label],
     ["Name", name.trim() || "—"],
     ["Academic ID", academicId.trim() || "—"],
     ["Committee", committee ? committeeLabel(committee) : "—"],
     ["Phone", phone || "—"],
-    ...(edition === "full" ? ([["Vest size", vestSize ?? "—"]] as Array<[string, string]>) : []),
+    ...(activeEdition === "full" ? ([["Vest size", vestSize ?? "—"]] as Array<[string, string]>) : []),
   ];
 
   return (
@@ -268,20 +309,57 @@ export default function StoreReservation() {
       className="grid scroll-mt-[var(--site-header-clearance,112px)] grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)] items-start gap-[clamp(14px,1.6vw,24px)] max-[960px]:grid-cols-1"
     >
       <div className="grid gap-[clamp(14px,1.6vw,24px)]">
-        <Step number="01" title="Your kit" arabic="الكيت الأساسي">
-          <KitCard
-            letter="A"
-            kicker="Edition A · Full field kit"
-            title="Vest + ID + lanyard"
-            body="The complete set — the vest, your club ID, and its lanyard."
-            price={
-              <p className="m-0 flex items-baseline gap-2">
-                <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
-                <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_BUNDLE_PRICE_EGP}</strong>
-              </p>
-            }
-          />
-        </Step>
+        {allowIdOnly ? (
+          <Step number="01" title="Choose your kit" arabic="اختار الكيت">
+            <div className="grid grid-cols-2 gap-3 max-[680px]:grid-cols-1" role="radiogroup" aria-label="Kit">
+              <KitCard
+                selectable
+                selected={activeEdition === "full"}
+                onSelect={() => setEdition("full")}
+                letter="A"
+                kicker="Edition A · Full field kit"
+                title="Vest + ID + lanyard"
+                body="The complete set — the vest, your club ID, and its lanyard."
+                price={
+                  <p className="m-0 flex items-baseline gap-2">
+                    <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
+                    <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_EDITIONS.full.priceEgp}</strong>
+                  </p>
+                }
+              />
+              <KitCard
+                selectable
+                selected={activeEdition === "id"}
+                onSelect={() => setEdition("id")}
+                letter="B"
+                kicker="Edition B · Identity set"
+                title="ID + lanyard"
+                body="Your club ID card and matching lanyard."
+                price={
+                  <p className="m-0 flex items-baseline gap-2">
+                    <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
+                    <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_EDITIONS.id.priceEgp}</strong>
+                  </p>
+                }
+              />
+            </div>
+          </Step>
+        ) : (
+          <Step number="01" title="Your kit" arabic="الكيت الأساسي">
+            <KitCard
+              letter="A"
+              kicker="Edition A · Full field kit"
+              title="Vest + ID + lanyard"
+              body="The complete set — the vest, your club ID, and its lanyard."
+              price={
+                <p className="m-0 flex items-baseline gap-2">
+                  <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
+                  <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_BUNDLE_PRICE_EGP}</strong>
+                </p>
+              }
+            />
+          </Step>
+        )}
 
         <Step number="02" title="Who it’s for" arabic="بياناتك">
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 max-[680px]:grid-cols-1">
@@ -334,7 +412,7 @@ export default function StoreReservation() {
                 <FieldError id={`${ids}-phone`} message={shown.phone} />
               </label>
             </div>
-            {edition === "full" ? (
+            {activeEdition === "full" ? (
               <div className="col-span-full">
                 <Choice name="size" legend="Vest size" options={STORE_VEST_SIZES.map((item) => ({ value: item, label: item }))} value={vestSize} onChange={setVestSize} error={shown.vestSize} />
               </div>
@@ -348,7 +426,7 @@ export default function StoreReservation() {
 
         <Step number="03" title="Payment" arabic="الدفع">
           <div className="rounded-[16px] bg-[var(--site-glass-soft)] p-[clamp(18px,2vw,28px)] shadow-[inset_0_0_0_1px_var(--site-glass-border)]">
-            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {STORE_BUNDLE_PRICE_EGP} to</p>
+            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {priceEgp} to</p>
             <p className="mt-2 mb-0 text-[clamp(2rem,3.4vw,3.2rem)] font-normal leading-none tracking-[-.06em] tabular-nums">{STORE_PAYMENT_NUMBER}</p>
             <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">Pay the full amount to this Vodafone Cash number, then upload the screenshot below.</p>
             <div className="mt-6">
@@ -396,7 +474,7 @@ export default function StoreReservation() {
           </dl>
           <div className="flex items-end justify-between gap-3 px-[clamp(20px,2.2vw,30px)] pt-6">
             <span className="text-[.64rem] uppercase tracking-[.12em] text-[var(--site-mist)]">Total</span>
-            <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">EGP {STORE_BUNDLE_PRICE_EGP}</strong>
+            <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">EGP {priceEgp}</strong>
           </div>
 
           {/* Perforation */}
@@ -415,7 +493,7 @@ export default function StoreReservation() {
             ) : (
               <div>
                 <p className={label}>Your reservation</p>
-                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {STORE_BUNDLE_PRICE_EGP} to {STORE_PAYMENT_NUMBER}, upload the screenshot, then reserve.</p>
+                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {priceEgp} to {STORE_PAYMENT_NUMBER}, upload the screenshot, then reserve.</p>
                 <button
                   className="group/order relative mt-6 inline-flex min-h-[56px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[var(--site-sky)] px-6 text-[.78rem] font-semibold text-[var(--site-night)] transition hover:bg-[var(--site-sky-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-sky-ink)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                   disabled={status === "sending"}
@@ -430,7 +508,7 @@ export default function StoreReservation() {
                   </p>
                 ) : null}
                 <p className="mt-4 mb-0 font-[family-name:var(--font-alexandria)] text-[.7rem] leading-[1.8] text-[var(--site-mist)]" dir="rtl" lang="ar">
-                  الحجز لشخص واحد. ادفع 250 جنيه على {STORE_PAYMENT_NUMBER} وارفع سكرين الدفع هنا.
+                  الحجز لشخص واحد. ادفع {priceEgp} جنيه على {STORE_PAYMENT_NUMBER} وارفع سكرين الدفع هنا.
                 </p>
               </div>
             )}

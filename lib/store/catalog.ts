@@ -4,13 +4,22 @@
  * The record (including the payment screenshot) goes straight to the club Google Sheet.
  */
 export const STORE_BUNDLE_PRICE_EGP = 250;
+export const STORE_ID_PRICE_EGP = 50;
+export const STORE_ID_ONLY_QUERY_PARAM = "kit";
+export const STORE_ID_ONLY_QUERY_VALUE = "id-only";
 export const STORE_PAYMENT_NUMBER = "01221369648";
 export const STORE_CONTACT_EMAIL = "contact@itclub.one";
 
 export const STORE_EDITIONS = {
   full: { code: "A", label: "Vest + ID + lanyard", priceEgp: STORE_BUNDLE_PRICE_EGP },
+  id: { code: "B", label: "ID + lanyard", priceEgp: STORE_ID_PRICE_EGP },
 } as const;
 export type StoreEdition = keyof typeof STORE_EDITIONS;
+
+export function isIdOnlyUnlocked(param: string | string[] | undefined | null): boolean {
+  const value = Array.isArray(param) ? param[0] : param;
+  return typeof value === "string" && value.trim() === STORE_ID_ONLY_QUERY_VALUE;
+}
 
 export const STORE_ELIGIBILITY = {} as const;
 export type StoreEligibility = string;
@@ -56,9 +65,9 @@ export function validateReservation(raw: unknown): ReservationResult {
   const input = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const errors: Partial<Record<ReservationField, string>> = {};
 
-  // Edition must match exactly "full" - null/undefined/other values trigger error
+  // Edition must match "full" or "id" - null/undefined/other values trigger error
   let edition: StoreEdition = "full";
-  if (typeof input.edition === "string" && input.edition === "full") {
+  if (input.edition === "full" || input.edition === "id") {
     edition = input.edition;
   } else {
     errors.edition = "Choose what you’re reserving.";
@@ -127,12 +136,13 @@ export const RESERVATION_SHEET_COLUMNS = [
 ] as const;
 
 export function reservationSheetRow(code: string, value: StoreReservation, at: Date, screenshotName: string): string[] {
+  const editionMeta = STORE_EDITIONS[value.edition];
   return [
     at.toISOString(),
     code,
-    STORE_EDITIONS.full.label,
+    editionMeta.label,
     "",
-    String(STORE_BUNDLE_PRICE_EGP),
+    String(editionMeta.priceEgp),
     value.name,
     `'${value.academicId}`,
     committeeLabel(value.committee),

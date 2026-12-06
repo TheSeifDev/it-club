@@ -3,6 +3,7 @@ import Image from "next/image";
 import { publicPages, readPublicSiteContent, safeImage } from "@/src/components/site/content-utils";
 import { ChapterRow, Chars, kit, KLine, Marquee, MaskLines, Meta, Pill, ScrollCue } from "@/src/components/site/editorial/kit";
 import { SiteFrame } from "@/src/components/site/SiteUI";
+import { isIdOnlyUnlocked } from "@/lib/store/catalog";
 import StoreBadge from "@/src/components/store/StoreBadge";
 import StoreReservation from "@/src/components/store/StoreReservation";
 
@@ -48,7 +49,13 @@ function Dot({ n, x, y }: { n: string; x: number; y: number }) {
   );
 }
 
-export default async function StorePage() {
+export default async function StorePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ kit?: string | string[] }>;
+}) {
+  const resolvedSearchParams = await searchParams;
+  const allowIdOnly = isIdOnlyUnlocked(resolvedSearchParams.kit);
   const page = await storeContent();
   const title = page?.data.title?.trim() || DEFAULT_TITLE;
   const subtitle = page?.data.subtitle?.trim() || DEFAULT_SUBTITLE;
@@ -178,7 +185,7 @@ export default async function StorePage() {
             </p>
           </div>
           <p data-rise className={`${kit.lead} mt-6 mb-[clamp(30px,4vw,60px)]`}>One kit per person. Reserve it here, then send your photo and payment screenshot on WhatsApp with your code — that locks it in.</p>
-          <StoreReservation />
+          <StoreReservation allowIdOnly={allowIdOnly} />
         </section>
 
         <div className="py-[clamp(30px,4vw,60px)]">

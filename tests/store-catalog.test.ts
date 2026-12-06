@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isIdOnlyUnlocked,
   normalizeDigits,
   RESERVATION_SHEET_COLUMNS,
   reservationCode,
   reservationSheetRow,
   STORE_BUNDLE_PRICE_EGP,
+  STORE_ID_PRICE_EGP,
   STORE_PAYMENT_NUMBER,
   validateReservation,
 } from "../lib/store/catalog.ts";
@@ -72,5 +74,28 @@ describe("IT Club store reservation", () => {
     assert.equal(row[6], "'20241234");
     assert.equal(row[7], "Information Technology");
     assert.equal(row[10], "payment.png");
+  });
+
+  it("supports the hidden 50 EGP ID + lanyard edition unlocked by query link", () => {
+    assert.equal(STORE_ID_PRICE_EGP, 50);
+    assert.equal(isIdOnlyUnlocked(undefined), false);
+    assert.equal(isIdOnlyUnlocked("full"), false);
+    assert.equal(isIdOnlyUnlocked("id-only"), true);
+
+    const idOnly = validateReservation({
+      edition: "id",
+      name: "Seif Ayman",
+      academicId: "20241234",
+      committee: "IT",
+      phone: "01221369648",
+    });
+    assert.ok(idOnly.ok);
+    assert.equal(idOnly.value.vestSize, null);
+
+    const row = reservationSheetRow("ITC-ID123", idOnly.value, new Date("2026-11-28T00:00:00Z"), "payment.png");
+    assert.equal(row.length, RESERVATION_SHEET_COLUMNS.length);
+    assert.equal(row[2], "ID + lanyard");
+    assert.equal(row[4], "50");
+    assert.equal(row[8], "");
   });
 });

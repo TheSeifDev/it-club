@@ -96,7 +96,7 @@ type CollectionResult = {
   configured: boolean;
 };
 
-type ApiErrorShape = { error?: string; message?: string; code?: string };
+type ApiErrorShape = { error?: string; message?: string; code?: string; issues?: unknown };
 
 type Identity = {
   role: "owner" | "editor" | "publisher";
@@ -327,8 +327,16 @@ function compactError(status: number, body?: ApiErrorShape, purpose?: "read" | "
   if (status === 415) return "Choose a PNG, JPEG or WebP image.";
   if (status === 503 && purpose === "upload") return "Image storage is not configured yet. No file was uploaded.";
   if (status === 503) return "The content database is not configured yet. The workspace is read-only until setup is complete.";
-  if (status === 400 && (body?.error || body?.message)) {
+  if (status === 400 && (body?.error || body?.message || body?.issues)) {
     const message = (body.error || body.message || "").trim();
+    const issues = Array.isArray(body.issues)
+      ? body.issues
+          .filter((issue): issue is string => typeof issue === "string")
+          .map((issue) => issue.trim().slice(0, 200))
+          .filter(Boolean)
+          .slice(0, 5)
+      : [];
+    if (issues.length > 0) return `${message || "Request validation failed."} ${issues.join(" ")}`.slice(0, 1_000);
     if (message.length > 0 && message.length < 240) return message;
   }
   if (purpose === "read") return "The content list could not be loaded. Please try again.";
@@ -860,8 +868,6 @@ function ContentEditor({
                   {kind === "event" ? <>
                     <Field label="Start (your computer time)" htmlFor="cms-starts-at" hint="Optional precise time; the browser converts it to ISO using this computer's time zone." error={fieldErrors.startsAt}><input id="cms-starts-at" type="datetime-local" className={styles.input} value={form.startsAt} onChange={(event) => setField("startsAt", event.target.value)} disabled={!canWrite} aria-invalid={Boolean(fieldErrors.startsAt)} aria-describedby={fieldErrors.startsAt ? "cms-starts-at-error" : undefined} /></Field>
                     <Field label="End (your computer time)" htmlFor="cms-ends-at" hint="Optional; must be later than the start." error={fieldErrors.endsAt}><input id="cms-ends-at" type="datetime-local" className={styles.input} value={form.endsAt} onChange={(event) => setField("endsAt", event.target.value)} disabled={!canWrite} aria-invalid={Boolean(fieldErrors.endsAt)} aria-describedby={fieldErrors.endsAt ? "cms-ends-at-error" : undefined} /></Field>
-                    <Field label="Legacy date" htmlFor="cms-date" hint="Optional legacy field retained for existing records."><input id="cms-date" type="date" className={styles.input} value={form.date} onChange={(event) => setField("date", event.target.value)} disabled={!canWrite} /></Field>
-                    <Field label="Legacy time" htmlFor="cms-time"><input id="cms-time" type="time" className={styles.input} value={form.time} onChange={(event) => setField("time", event.target.value)} disabled={!canWrite} /></Field>
                     <Field label="Location" htmlFor="cms-location"><input id="cms-location" className={styles.input} value={form.location} onChange={(event) => setField("location", event.target.value)} disabled={!canWrite} /></Field>
                     <Field label="Event type" htmlFor="cms-category" hint="Hackathon and Competition entries also appear on /competitions."><select id="cms-category" className={styles.input} value={form.category} onChange={(event) => setField("category", event.target.value)} disabled={!canWrite}><option value="">Choose a type</option>{["hackathon", "competition", "workshop", "talk", "meetup", "other"].map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}{form.category && !["hackathon", "competition", "workshop", "talk", "meetup", "other"].includes(form.category) && <option value={form.category}>{form.category}</option>}</select></Field>
                     <Field label="Registration state" htmlFor="cms-registration-status"><select id="cms-registration-status" className={styles.input} value={form.registrationStatus} onChange={(event) => setField("registrationStatus", event.target.value as FormModel["registrationStatus"])} disabled={!canWrite}><option value="">Not specified</option><option value="soon">Soon</option><option value="open">Open</option><option value="closed">Closed</option></select></Field>

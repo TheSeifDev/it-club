@@ -13,6 +13,7 @@ import {
   type StoreEdition,
   type StoreVestSize,
 } from "@/lib/store/catalog";
+import { createIdempotencyKey, formatReserveErrorMessage } from "./store-reservation-helpers";
 
 type Errors = Partial<Record<ReservationField, string>>;
 type Done = { code: string; stored: boolean };
@@ -169,6 +170,7 @@ export default function StoreReservation() {
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [message, setMessage] = useState("");
   const [done, setDone] = useState<Done | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
   const ids = useId();
 
   // Validate on render to catch invalid state early
@@ -240,10 +242,18 @@ export default function StoreReservation() {
         setStatus("error");
         return;
       }
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current = createIdempotencyKey();
+      }
       const response = await fetch("/api/store/reserve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...currentPayload, website, screenshot: { data: screenshotBase64, name: screenshot.name } }),
+        body: JSON.stringify({
+          ...currentPayload,
+          website,
+          idempotencyKey: idempotencyKeyRef.current,
+          screenshot: { data: screenshotBase64, name: screenshot.name },
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -251,13 +261,15 @@ export default function StoreReservation() {
         stored?: boolean;
         errors?: Errors;
         error?: string;
+        code?: string;
       };
       if (!response.ok || !data.ok || !data.reservation) {
         if (data.errors) setErrors(data.errors);
         setStatus("error");
-        setMessage(data.error ?? "We couldn’t save the reservation. Try again in a moment.");
+        setMessage(formatReserveErrorMessage(response.status, data));
         return;
       }
+      idempotencyKeyRef.current = null;
       setDone({ code: data.reservation, stored: Boolean(data.stored) });
       setStatus("idle");
     } catch (error) {

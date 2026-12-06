@@ -92,70 +92,42 @@ function Step({ number, title, arabic, children }: { number: string; title: stri
 }
 
 function KitCard({
-  selected,
-  onSelect,
   letter,
   kicker,
   title,
   body,
   price,
-  children,
 }: {
-  selected: boolean;
-  onSelect: () => void;
   letter: string;
   kicker: string;
   title: string;
   body: string;
   price: React.ReactNode;
-  children?: React.ReactNode;
 }) {
   return (
-    <div
-      className={`group/kit relative isolate flex min-h-[300px] flex-col max-[680px]:min-h-[210px] overflow-hidden rounded-[18px] p-[clamp(20px,2.2vw,30px)] transition-[background-color,box-shadow] duration-500 motion-reduce:transition-none ${
-        selected
-          ? "bg-[rgb(40_205_183_/_.1)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.55)]"
-          : "bg-white/[.025] shadow-[inset_0_0_0_1px_var(--site-glass-border)] hover:bg-white/[.045]"
-      }`}
-    >
+    <div className="relative isolate flex min-h-[210px] flex-col overflow-hidden rounded-[18px] bg-[rgb(40_205_183_/_.1)] p-[clamp(20px,2.2vw,30px)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.55)]">
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute -right-[.05em] -bottom-[.22em] -z-[1] text-[clamp(8rem,13vw,13rem)] leading-none tracking-[-.09em] text-transparent transition-[-webkit-text-stroke-color] duration-500 [-webkit-text-stroke:1px_rgb(255_255_255_/_.12)] ${
-          selected ? "[-webkit-text-stroke-color:rgb(82_232_209_/_.5)]" : ""
-        }`}
+        className="pointer-events-none absolute -right-[.05em] -bottom-[.22em] -z-[1] text-[clamp(8rem,13vw,13rem)] leading-none tracking-[-.09em] text-transparent [-webkit-text-stroke:1px_rgb(82_232_209_/_.5)]"
       >
         {letter}
       </span>
-      <button
-        aria-checked={selected}
-        className="absolute inset-0 z-0 rounded-[18px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--site-sky-ink)]"
-        onClick={onSelect}
-        role="radio"
-        type="button"
-      >
-        <span className="sr-only">{title}</span>
-      </button>
-      <div className="pointer-events-none relative flex items-start justify-between gap-3">
+      <div className="relative flex items-start justify-between gap-3">
         <p className="m-0 text-[.6rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">{kicker}</p>
-        <span
-          className={`rounded-full px-3 py-1.5 text-[.58rem] uppercase tracking-[.14em] transition duration-500 ${
-            selected ? "bg-[var(--site-sky)] text-[var(--site-night)]" : "bg-white/[.06] text-[var(--site-mist)]"
-          }`}
-        >
-          {selected ? "Reserving" : "Select"}
+        <span className="rounded-full bg-[var(--site-sky)] px-3 py-1.5 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-night)]">
+          Included
         </span>
       </div>
-      <h3 className="pointer-events-none relative mt-5 mb-0 text-[clamp(1.6rem,2.4vw,2.4rem)] font-normal leading-[1] tracking-[-.065em]">{title}</h3>
-      <p className="pointer-events-none relative mt-3 mb-0 max-w-[36ch] text-[.78rem] leading-[1.75] text-[var(--site-copy)]">{body}</p>
-      {children ? <div className="relative z-[1] mt-5">{children}</div> : null}
-      <div className="pointer-events-none relative mt-auto pt-7">{price}</div>
+      <h3 className="relative mt-5 mb-0 text-[clamp(1.6rem,2.4vw,2.4rem)] font-normal leading-[1] tracking-[-.065em]">{title}</h3>
+      <p className="relative mt-3 mb-0 max-w-[44ch] text-[.78rem] leading-[1.75] text-[var(--site-copy)]">{body}</p>
+      <div className="relative mt-auto pt-7">{price}</div>
     </div>
   );
 }
 
 /** One person, one kit: a reservation with payment screenshot uploaded to the sheet. */
 export default function StoreReservation() {
-  const [edition, setEdition] = useState<StoreEdition | null>(null);
+  const [edition] = useState<StoreEdition>("full");
   const [name, setName] = useState("");
   const [academicId, setAcademicId] = useState("");
   const [committee, setCommittee] = useState<StoreCommittee | null>(null);
@@ -296,24 +268,19 @@ export default function StoreReservation() {
       className="grid scroll-mt-[var(--site-header-clearance,112px)] grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)] items-start gap-[clamp(14px,1.6vw,24px)] max-[960px]:grid-cols-1"
     >
       <div className="grid gap-[clamp(14px,1.6vw,24px)]">
-        <Step number="01" title="Choose your kit" arabic="اختار الكيت">
-          <div className="grid grid-cols-2 gap-3 max-[680px]:grid-cols-1" role="radiogroup" aria-label="Kit" aria-describedby={shown.edition ? `${ids}-edition` : undefined}>
-            <KitCard
-              selected={edition === "full"}
-              onSelect={() => setEdition("full")}
-              letter="A"
-              kicker="Edition A · Full field kit"
-              title="Vest + ID + lanyard"
-              body="The complete set — the vest, your club ID, and its lanyard."
-              price={
-                <p className="m-0 flex items-baseline gap-2">
-                  <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
-                  <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_BUNDLE_PRICE_EGP}</strong>
-                </p>
-              }
-            />
-          </div>
-          <FieldError id={`${ids}-edition`} message={shown.edition ?? shown.eligibility} />
+        <Step number="01" title="Your kit" arabic="الكيت الأساسي">
+          <KitCard
+            letter="A"
+            kicker="Edition A · Full field kit"
+            title="Vest + ID + lanyard"
+            body="The complete set — the vest, your club ID, and its lanyard."
+            price={
+              <p className="m-0 flex items-baseline gap-2">
+                <span className="text-[.6rem] uppercase tracking-[.16em] text-[var(--site-mist)]">EGP</span>
+                <strong className="text-[clamp(2rem,3vw,2.8rem)] font-normal leading-none tracking-[-.07em]">{STORE_BUNDLE_PRICE_EGP}</strong>
+              </p>
+            }
+          />
         </Step>
 
         <Step number="02" title="Who it’s for" arabic="بياناتك">

@@ -15,7 +15,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(5 7 10 / 98%) 0%, rgb(5 7 10 / 90%) 18%, rgb(5 7 10 / 70%) 35%, rgb(5 7 10 / 40%) 55%, rgb(5 7 10 / 15%) 75%, rgb(5 7 10 / 8%) 100%), linear-gradient(0deg, rgb(5 7 10 / 95%) 0%, rgb(5 7 10 / 55%) 25%, transparent 45%, transparent 80%, rgb(5 7 10 / 40%) 100%);
+  background:
+    linear-gradient(90deg, rgb(5 7 10 / 99%) 0%, rgb(5 7 10 / 96%) 28%, rgb(5 7 10 / 85%) 48%, rgb(5 7 10 / 62%) 68%, rgb(5 7 10 / 35%) 85%, rgb(5 7 10 / 22%) 100%),
+    linear-gradient(0deg, rgb(5 7 10 / 98%) 0%, rgb(5 7 10 / 78%) 32%, rgb(5 7 10 / 30%) 58%, rgb(5 7 10 / 22%) 78%, rgb(5 7 10 / 55%) 100%);
 }
 .filmControl { position: absolute; top: 104px; right: var(--site-gutter); z-index: 5; }
 .content {

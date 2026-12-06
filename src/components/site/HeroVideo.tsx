@@ -26,6 +26,8 @@ export function HeroVideo({
   useEffect(() => {
     const element = video.current;
     if (!element) return;
+    element.defaultPlaybackRate = 0.55;
+    element.playbackRate = 0.55;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
     let active = true;
@@ -36,6 +38,7 @@ export function HeroVideo({
       const allowed = active && visible && !document.hidden && !paused &&
         (!motion.matches || manuallyStarted.current) && !failed && (!opening || clicked);
       if (allowed) {
+        element.playbackRate = 0.55;
         void element.play().catch(() => { if (active) setPlaying(false); });
       } else {
         element.pause();
@@ -91,7 +94,10 @@ export function HeroVideo({
         playsInline
         preload="metadata"
         aria-hidden="true"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          if (video.current) video.current.playbackRate = 0.55;
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onError={() => { setFailed(true); setPlaying(false); }}
       >

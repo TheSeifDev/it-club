@@ -7,7 +7,7 @@ export const STORE_BUNDLE_PRICE_EGP = 250;
 export const STORE_ID_PRICE_EGP = 50;
 export const STORE_ID_ONLY_QUERY_PARAM = "kit";
 export const STORE_ID_ONLY_QUERY_VALUE = "id-only";
-export const STORE_PAYMENT_NUMBER = "01221369648";
+export const STORE_PAYMENT_NUMBER = "01113085079";
 export const STORE_CONTACT_EMAIL = "contact@itclub.one";
 
 export const STORE_EDITIONS = {

@@ -7,7 +7,8 @@ import {
   STORE_COMMITTEES,
   STORE_EDITIONS,
   STORE_VEST_SIZES,
-  STORE_PAYMENT_NUMBER,
+  STORE_INSTAPAY_NUMBER,
+  STORE_WALLET_NUMBER,
   validateReservation,
   type ReservationField,
   type StoreCommittee,
@@ -426,9 +427,18 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
 
         <Step number="03" title="Payment" arabic="الدفع">
           <div className="rounded-[16px] bg-[var(--site-glass-soft)] p-[clamp(18px,2vw,28px)] shadow-[inset_0_0_0_1px_var(--site-glass-border)]">
-            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {priceEgp} to</p>
-            <p className="mt-2 mb-0 text-[clamp(2rem,3.4vw,3.2rem)] font-normal leading-none tracking-[-.06em] tabular-nums">{STORE_PAYMENT_NUMBER}</p>
-            <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">Pay the full amount to this Vodafone Cash number, then upload the screenshot below.</p>
+            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {priceEgp} using either option</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
+              <div className="rounded-[12px] bg-white/[.035] px-4 py-3">
+                <p className="m-0 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-mist)]">InstaPay</p>
+                <p className="mt-2 mb-0 text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums">{STORE_INSTAPAY_NUMBER}</p>
+              </div>
+              <div className="rounded-[12px] bg-white/[.035] px-4 py-3">
+                <p className="m-0 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-mist)]">Wallet</p>
+                <p className="mt-2 mb-0 text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums">{STORE_WALLET_NUMBER}</p>
+              </div>
+            </div>
+            <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">Pay the full amount through InstaPay or your mobile wallet, then upload the screenshot below.</p>
             <div className="mt-6">
               <span className={label}>Payment screenshot</span>
               <label
@@ -493,7 +503,7 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
             ) : (
               <div>
                 <p className={label}>Your reservation</p>
-                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {priceEgp} to {STORE_PAYMENT_NUMBER}, upload the screenshot, then reserve.</p>
+                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {priceEgp} via InstaPay ({STORE_INSTAPAY_NUMBER}) or wallet ({STORE_WALLET_NUMBER}), upload the screenshot, then reserve.</p>
                 <button
                   className="group/order relative mt-6 inline-flex min-h-[56px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[var(--site-sky)] px-6 text-[.78rem] font-semibold text-[var(--site-night)] transition hover:bg-[var(--site-sky-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-sky-ink)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                   disabled={status === "sending"}
@@ -508,7 +518,7 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
                   </p>
                 ) : null}
                 <p className="mt-4 mb-0 font-[family-name:var(--font-alexandria)] text-[.7rem] leading-[1.8] text-[var(--site-mist)]" dir="rtl" lang="ar">
-                  الحجز لشخص واحد. ادفع {priceEgp} جنيه على {STORE_PAYMENT_NUMBER} وارفع سكرين الدفع هنا.
+                  الحجز لشخص واحد. ادفع {priceEgp} جنيه عن طريق إنستاباي ({STORE_INSTAPAY_NUMBER}) أو المحفظة ({STORE_WALLET_NUMBER}) وارفع سكرين الدفع هنا.
                 </p>
               </div>
             )}

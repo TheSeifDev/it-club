@@ -8,7 +8,8 @@ import {
   reservationSheetRow,
   STORE_BUNDLE_PRICE_EGP,
   STORE_ID_PRICE_EGP,
-  STORE_PAYMENT_NUMBER,
+  STORE_INSTAPAY_NUMBER,
+  STORE_WALLET_NUMBER,
   validateReservation,
 } from "../lib/store/catalog.ts";
 
@@ -22,9 +23,10 @@ const full = {
 };
 
 describe("IT Club store reservation", () => {
-  it("keeps the approved bundle price and payment number", () => {
+  it("keeps the approved bundle price and payment numbers", () => {
     assert.equal(STORE_BUNDLE_PRICE_EGP, 250);
-    assert.equal(STORE_PAYMENT_NUMBER, "01009622968");
+    assert.equal(STORE_INSTAPAY_NUMBER, "01113085079");
+    assert.equal(STORE_WALLET_NUMBER, "01009622968");
   });
 
   it("accepts one complete reservation and normalises name and Arabic digits", () => {

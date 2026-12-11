@@ -24,7 +24,7 @@ const full = {
 describe("IT Club store reservation", () => {
   it("keeps the approved bundle price and payment number", () => {
     assert.equal(STORE_BUNDLE_PRICE_EGP, 250);
-    assert.equal(STORE_PAYMENT_NUMBER, "01113085079");
+    assert.equal(STORE_PAYMENT_NUMBER, "01009622968");
   });
 
   it("accepts one complete reservation and normalises name and Arabic digits", () => {

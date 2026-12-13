@@ -28,11 +28,11 @@ export function HomeHero() {
               IT CLUB <span className={styles.eyebrowQuiet}>/ BATU</span>
             </p>
             <h1 id="home-hero-title" className={styles.title}>
-              <span className={styles.line}><span data-editorial-hero-line>Build beyond</span></span>
-              <span className={styles.line}><span className={styles.accent} data-editorial-hero-line>the classroom.</span></span>
+              <span className={styles.line}><span data-editorial-hero-line>Fostering tech,</span></span>
+              <span className={styles.line}><span className={styles.accent} data-editorial-hero-line>real impact.</span></span>
             </h1>
             <p className={styles.lead} data-hero-lead data-editorial-hero-support>
-              A student-led IT club at BATU, supervised by Dr. Osama Elnahas, empowering well-educated IT students to build and compete in tech events.
+              A dynamic, student-led IT club at BATU under Prof. Dr. Osama Al-Nahhas — driving innovation through workshops, hackathons, and industry collaborations.
             </p>
             <div className={styles.actions} data-editorial-hero-action>
               <Link href="/committee" className={styles.primary} data-magnetic data-cursor="Meet">

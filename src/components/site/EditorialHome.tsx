@@ -212,15 +212,15 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
         <div className={styles.sectionTop}><Chapter number="I">About</Chapter><TextLink href="/committee">Meet the people</TextLink></div>
         <div className={styles.aboutStatement}>
           <h2 id="about-title" data-editorial-statement>
-            <FillWords text="IT Club is a student " />
+            <FillWords text="The IT Club is a dynamic, student-led " />
             <span className={styles.chipFilm} data-editorial-chip aria-hidden="true"><MiniFilm /></span>{" "}
-            <FillWords text="organization at " />
+            <FillWords text="organization at Borg El Arab Technological University " />
             <span className={styles.chipText} data-editorial-chip>BATU</span>
-            <FillWords text=", under the supervision of Dr. Osama Elnahas, dedicated to preparing a generation of " />
+            <FillWords text=". Affiliated with the IT Program in the Faculty of Industry and Energy Technology under Prof. Dr. Osama Al-Nahhas, we foster tech skills and innovation " />
             {/* eslint-disable-next-line @next/next/no-img-element -- 24px brand mark inside a heading chip */}
             <span className={styles.chipLogo} data-editorial-chip aria-hidden="true"><img src="/logo.webp" alt="" width={48} height={48} /></span>{" "}
-            <FillWords text="well-educated IT students ready to " />
-            <FillWords text="build, innovate, and participate in tech events." accent />
+            <FillWords text="through workshops, hackathons, and experiences that " />
+            <FillWords text="connect students, academia, and industry partners." accent />
           </h2>
           <p className={styles.aboutArabic} lang="ar" dir="rtl">نتعلّم معًا، ونبني ما بعد الفكرة.</p>
         </div>

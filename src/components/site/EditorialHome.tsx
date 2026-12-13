@@ -212,15 +212,15 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
         <div className={styles.sectionTop}><Chapter number="I">About</Chapter><TextLink href="/committee">Meet the people</TextLink></div>
         <div className={styles.aboutStatement}>
           <h2 id="about-title" data-editorial-statement>
-            <FillWords text="We are a student-led " />
+            <FillWords text="IT Club is a student " />
             <span className={styles.chipFilm} data-editorial-chip aria-hidden="true"><MiniFilm /></span>{" "}
-            <FillWords text="technology community at " />
+            <FillWords text="organization at " />
             <span className={styles.chipText} data-editorial-chip>BATU</span>
-            <FillWords text=", making room for curious minds and different starting points. From sharing knowledge " />
+            <FillWords text=", under the supervision of Dr. Osama Elnahas, dedicated to preparing a generation of " />
             {/* eslint-disable-next-line @next/next/no-img-element -- 24px brand mark inside a heading chip */}
             <span className={styles.chipLogo} data-editorial-chip aria-hidden="true"><img src="/logo.webp" alt="" width={48} height={48} /></span>{" "}
-            <FillWords text="to building useful ideas, we create the space to " />
-            <FillWords text="learn together, practice with purpose, and move ideas forward." accent />
+            <FillWords text="well-educated IT students ready to " />
+            <FillWords text="build, innovate, and participate in tech events." accent />
           </h2>
           <p className={styles.aboutArabic} lang="ar" dir="rtl">نتعلّم معًا، ونبني ما بعد الفكرة.</p>
         </div>

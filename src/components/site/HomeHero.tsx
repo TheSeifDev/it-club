@@ -32,7 +32,7 @@ export function HomeHero() {
               <span className={styles.line}><span className={styles.accent} data-editorial-hero-line>the classroom.</span></span>
             </h1>
             <p className={styles.lead} data-hero-lead data-editorial-hero-support>
-              A student-led space to learn by doing, turn ideas into projects, and find your people.
+              A student-led IT club at BATU, supervised by Dr. Osama Elnahas, empowering well-educated IT students to build and compete in tech events.
             </p>
             <div className={styles.actions} data-editorial-hero-action>
               <Link href="/committee" className={styles.primary} data-magnetic data-cursor="Meet">

@@ -20,13 +20,13 @@ const styles = {
   section: "scroll-mt-[88px] px-[var(--site-gutter)] text-[var(--site-ink)]",
   sectionTop: "flex items-start justify-between gap-8 max-[520px]:items-center max-[520px]:gap-3",
 
-  about: "relative pt-[clamp(80px,9vw,150px)] pb-[clamp(60px,7vw,110px)]",
-  aboutStatement: "relative [perspective:1400px] [transform-style:preserve-3d] px-[4vw] pt-[clamp(42px,4.5vw,70px)] max-[800px]:px-0 [&>h2]:mx-auto [&>h2]:my-0 [&>h2]:max-w-[1380px] [&>h2]:[transform-style:preserve-3d] [&>h2]:[backface-visibility:hidden] [&>h2]:text-center [&>h2]:text-[clamp(1.6rem,3.15vw,3.9rem)] [&>h2]:font-normal [&>h2]:leading-[1.36] [&>h2]:tracking-[-.063em] max-[800px]:[&>h2]:text-[clamp(1.55rem,4vw,2.6rem)] max-[520px]:[&>h2]:text-[1.5rem] max-[520px]:[&>h2]:leading-[1.5]",
+  about: "relative overflow-hidden pt-[clamp(64px,7vw,110px)] pb-[clamp(48px,5.5vw,84px)]",
+  aboutStatement: "relative [perspective:1400px] [transform-style:preserve-3d] px-[4vw] pt-[clamp(28px,3.5vw,52px)] max-[800px]:px-0 [&>h2]:mx-auto [&>h2]:my-0 [&>h2]:max-w-[1380px] [&>h2]:[transform-style:preserve-3d] [&>h2]:[backface-visibility:hidden] [&>h2]:text-center [&>h2]:text-[clamp(1.6rem,3.15vw,3.9rem)] [&>h2]:font-normal [&>h2]:leading-[1.36] [&>h2]:tracking-[-.063em] max-[800px]:[&>h2]:text-[clamp(1.55rem,4vw,2.6rem)] max-[520px]:[&>h2]:text-[1.5rem] max-[520px]:[&>h2]:leading-[1.5]",
   chipFilm: "relative mx-[.12em] inline-block h-[.92em] w-[1.6em] overflow-hidden rounded-full align-[-0.14em] [transform-style:preserve-3d] [backface-visibility:hidden] shadow-[0_0_0_1px_rgb(82_232_209_/_.22),0_10px_30px_rgb(0_0_0_/_.35)] [&>video]:h-full [&>video]:w-full [&>video]:object-cover [&>video]:object-[64%_50%] [&>video]:scale-[1.6]",
   chipLogo: "relative mx-[.12em] inline-grid h-[.92em] w-[1.6em] place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_50%_40%,rgb(40_205_183_/_.32),rgb(12_19_23_/_.96)_70%)] align-[-0.14em] [transform-style:preserve-3d] [backface-visibility:hidden] shadow-[0_0_0_1px_rgb(82_232_209_/_.22),0_10px_30px_rgb(0_0_0_/_.35)] [&>img]:h-[72%] [&>img]:w-auto [&>img]:drop-shadow-[0_0_10px_rgb(82_232_209_/_.55)]",
   chipText: "inline-block -rotate-2 rounded-full bg-[var(--site-sky)] px-[.45em] py-[.02em] align-middle text-[.66em] font-medium leading-[1.5] tracking-[-.03em] text-[var(--site-night)] [transform-style:preserve-3d] [backface-visibility:hidden] shadow-[0_10px_30px_rgb(40_205_183_/_.25)]",
   aboutArabic: "mt-[26px] mb-0 text-center text-[.87rem] text-[var(--site-copy)] max-[520px]:text-[.72rem]",
-  seal: "relative mx-auto mt-[clamp(36px,4vw,60px)] grid size-[clamp(110px,9vw,140px)] place-items-center [&>svg]:absolute [&>svg]:inset-0 [&>svg]:size-full [&>svg]:fill-[var(--site-copy)] [&>svg]:motion-safe:animate-[spin_22s_linear_infinite] [&>img]:size-[38%] [&>img]:drop-shadow-[0_0_18px_rgb(82_232_209_/_.45)]",
+  seal: "relative mx-auto mt-[clamp(24px,3vw,44px)] grid size-[clamp(100px,8vw,130px)] place-items-center [&>svg]:absolute [&>svg]:inset-0 [&>svg]:size-full [&>svg]:fill-[var(--site-copy)] [&>svg]:motion-safe:animate-[spin_22s_linear_infinite] [&>img]:size-[38%] [&>img]:drop-shadow-[0_0_18px_rgb(82_232_209_/_.45)]",
   stats: "grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-px overflow-hidden rounded-[18px] bg-[rgb(255_255_255_/_.06)]",
   stat: "flex min-h-[190px] flex-col justify-between bg-[var(--site-night)] p-[clamp(20px,2vw,30px)] max-[520px]:min-h-[150px] [&_strong]:block [&_strong]:text-[clamp(3.2rem,6vw,6.6rem)] [&_strong]:font-normal [&_strong]:leading-[.9] [&_strong]:tracking-[-.08em] [&_strong]:tabular-nums",
 
@@ -212,15 +212,15 @@ export function EditorialHome({ tracks, people, events, eventMode, partners, sta
         <div className={styles.sectionTop}><Chapter number="I">About</Chapter><TextLink href="/committee">Meet the people</TextLink></div>
         <div className={styles.aboutStatement}>
           <h2 id="about-title" data-editorial-statement>
-            <FillWords text="The IT Club is a dynamic, student-led " />
+            <FillWords text="The IT Club is a student-led " />
             <span className={styles.chipFilm} data-editorial-chip aria-hidden="true"><MiniFilm /></span>{" "}
-            <FillWords text="organization at Borg El Arab Technological University " />
-            <span className={styles.chipText} data-editorial-chip>BATU</span>
-            <FillWords text=". Affiliated with the IT Program in the Faculty of Industry and Energy Technology under Prof. Dr. Osama Al-Nahhas, we foster tech skills and innovation " />
+            <FillWords text="organization at " />
+            <span className={styles.chipText} data-editorial-chip>BATU</span>{" "}
+            <FillWords text="under Prof. Dr. Osama Al-Nahhas. We foster tech skills through workshops, hackathons, " />
             {/* eslint-disable-next-line @next/next/no-img-element -- 24px brand mark inside a heading chip */}
             <span className={styles.chipLogo} data-editorial-chip aria-hidden="true"><img src="/logo.webp" alt="" width={48} height={48} /></span>{" "}
-            <FillWords text="through workshops, hackathons, and experiences that " />
-            <FillWords text="connect students, academia, and industry partners." accent />
+            <FillWords text="and industry collaborations that " />
+            <FillWords text="connect students, academia, and partners." accent />
           </h2>
           <p className={styles.aboutArabic} lang="ar" dir="rtl">نتعلّم معًا، ونبني ما بعد الفكرة.</p>
         </div>

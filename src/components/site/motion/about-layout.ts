@@ -123,12 +123,18 @@ export function measureAboutWordOffsets(statement: HTMLElement, expandedChipCoun
     const closedWordRects = closedWords.map((word) => word.getBoundingClientRect());
     if (closedWordRects.some((rect) => rect.width <= 0)) return [];
 
-    return originalWords.map((element, index) => ({
-      element,
-      x:
+    return originalWords.map((element, index) => {
+      const topDelta = Math.abs(
+        (closedWordRects[index].top - closedHeadingRect.top) -
+        (originalWordRects[index].top - originalHeadingRect.top),
+      );
+      const rawX =
         closedWordRects[index].left - closedHeadingRect.left -
-        (originalWordRects[index].left - originalHeadingRect.left),
-    }));
+        (originalWordRects[index].left - originalHeadingRect.left);
+      // Skip horizontal shift if the word wrapped onto a different line in the clone.
+      const x = topDelta > 10 || Math.abs(rawX) > 120 ? 0 : rawX;
+      return { element, x };
+    });
   } catch {
     return [];
   } finally {

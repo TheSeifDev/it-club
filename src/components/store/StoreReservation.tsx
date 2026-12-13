@@ -433,12 +433,17 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
 
         <Step number="03" title="Payment" arabic="الدفع">
           <div className="rounded-[16px] bg-[var(--site-glass-soft)] p-[clamp(18px,2vw,28px)] shadow-[inset_0_0_0_1px_var(--site-glass-border)]">
-            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {priceEgp} using either option</p>
-            <fieldset className="mt-4 m-0 min-w-0 border-0 p-0" aria-describedby={shown.paymentMethod ? `${ids}-payment` : undefined}>
-              <legend className="sr-only">Payment number</legend>
-              <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1" role="radiogroup" aria-label="Payment method">
+            <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Step 1 · Choose where you sent EGP {priceEgp} *</p>
+            <fieldset
+              className="mt-3.5 m-0 min-w-0 border-0 p-0"
+              aria-describedby={shown.paymentMethod ? `${ids}-payment` : undefined}
+              aria-invalid={Boolean(shown.paymentMethod)}
+            >
+              <legend className="sr-only">Payment number (required)</legend>
+              <div className="grid grid-cols-2 gap-3 max-[540px]:grid-cols-1" role="radiogroup" aria-label="Payment method" aria-required="true">
                 {STORE_PAYMENT_METHODS.map((method) => {
                   const active = paymentMethod === method.value;
+                  const hasError = Boolean(shown.paymentMethod) && !active;
                   return (
                     <button
                       key={method.value}
@@ -446,15 +451,37 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
                       role="radio"
                       aria-checked={active}
                       onClick={() => setPaymentMethod(method.value)}
-                      className={`flex flex-col items-start gap-2 rounded-[12px] px-4 py-3 text-left transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-sky-ink)] motion-reduce:transition-none ${
+                      className={`group/pay flex cursor-pointer flex-col items-start gap-2.5 rounded-[14px] px-4 py-3.5 text-left transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-sky-ink)] motion-reduce:transition-none ${
                         active
-                          ? "bg-[rgb(40_205_183_/_.14)] text-[var(--site-ink)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.7)]"
-                          : "bg-white/[.035] text-[var(--site-copy)] shadow-[inset_0_0_0_1px_var(--site-glass-border)] hover:bg-white/[.07] hover:text-[var(--site-ink)]"
+                          ? "bg-[rgb(40_205_183_/_.18)] text-[var(--site-ink)] shadow-[inset_0_0_0_1.5px_rgb(82_232_209_/_.85),0_8px_24px_rgb(0_0_0_/_.28)]"
+                          : hasError
+                            ? "bg-[rgb(255_120_120_/_.06)] text-[var(--site-copy)] shadow-[inset_0_0_0_1.5px_rgb(255_120_120_/_.65)] hover:-translate-y-0.5 hover:bg-white/[.08]"
+                            : "bg-white/[.055] text-[var(--site-copy)] shadow-[inset_0_0_0_1px_rgb(255_255_255_/_.2)] hover:-translate-y-0.5 hover:bg-white/[.09] hover:text-[var(--site-ink)] hover:shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.5)]"
                       }`}
                     >
                       <span className="flex w-full items-center justify-between gap-2">
-                        <span className="text-[.58rem] uppercase tracking-[.14em] text-[var(--site-sky-ink)]">{method.label}</span>
-                        {active ? <span className="rounded-full bg-[var(--site-sky)] px-2 py-0.5 text-[.54rem] font-semibold text-[var(--site-night)]">Selected</span> : null}
+                        <span className="inline-flex items-center gap-2 text-[.6rem] uppercase tracking-[.14em] text-[var(--site-sky-ink)]">
+                          <span
+                            aria-hidden="true"
+                            className={`grid size-4 place-items-center rounded-full border transition ${
+                              active
+                                ? "border-[var(--site-sky)] bg-[var(--site-sky)] text-[var(--site-night)]"
+                                : "border-white/35 bg-transparent group-hover/pay:border-[var(--site-sky-ink)]"
+                            }`}
+                          >
+                            {active ? <span className="size-1.5 rounded-full bg-[var(--site-night)]" /> : null}
+                          </span>
+                          <span>{method.label}</span>
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[.54rem] font-semibold uppercase tracking-[.12em] transition ${
+                            active
+                              ? "bg-[var(--site-sky)] text-[var(--site-night)]"
+                              : "bg-white/[.08] text-[var(--site-mist)] group-hover/pay:bg-white/[.14] group-hover/pay:text-[var(--site-ink)]"
+                          }`}
+                        >
+                          {active ? "Selected" : "Select"}
+                        </span>
                       </span>
                       <span className="text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums text-[var(--site-ink)]" dir="ltr">
                         {method.number}

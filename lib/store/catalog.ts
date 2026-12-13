@@ -7,8 +7,13 @@ export const STORE_BUNDLE_PRICE_EGP = 250;
 export const STORE_ID_PRICE_EGP = 50;
 export const STORE_ID_ONLY_QUERY_PARAM = "kit";
 export const STORE_ID_ONLY_QUERY_VALUE = "id-only";
-export const STORE_INSTAPAY_NUMBER = "01113085079";
-export const STORE_WALLET_NUMBER = "01009622968";
+export const STORE_PAYMENT_METHODS = [
+  { value: "INSTA", label: "InstaPay", number: "01113085079" },
+  { value: "محفظه", label: "Wallet (محفظة)", number: "01009622968" },
+] as const;
+export type StorePaymentMethod = (typeof STORE_PAYMENT_METHODS)[number]["value"];
+export const STORE_INSTAPAY_NUMBER = STORE_PAYMENT_METHODS[0].number;
+export const STORE_WALLET_NUMBER = STORE_PAYMENT_METHODS[1].number;
 export const STORE_CONTACT_EMAIL = "contact@itclub.one";
 
 export const STORE_EDITIONS = {
@@ -45,9 +50,10 @@ export type StoreReservation = {
   committee: StoreCommittee;
   vestSize: StoreVestSize | null;
   phone: string;
+  paymentMethod: StorePaymentMethod;
 };
 
-export type ReservationField = "edition" | "eligibility" | "name" | "academicId" | "committee" | "vestSize" | "phone" | "screenshot";
+export type ReservationField = "edition" | "eligibility" | "name" | "academicId" | "committee" | "vestSize" | "phone" | "paymentMethod" | "screenshot";
 export type ReservationResult =
   | { ok: true; value: StoreReservation }
   | { ok: false; errors: Partial<Record<ReservationField, string>> };
@@ -93,6 +99,9 @@ export function validateReservation(raw: unknown): ReservationResult {
   const phone = typeof input.phone === "string" ? normalizeDigits(input.phone).replace(/\s+/g, "").trim() : "";
   if (!/^01\d{9}$/.test(phone)) errors.phone = "Enter a valid Egyptian phone number (01XXXXXXXXX).";
 
+  const paymentValues = STORE_PAYMENT_METHODS.map((item) => item.value);
+  if (!includes(paymentValues, input.paymentMethod)) errors.paymentMethod = "Choose where you sent the payment.";
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -104,6 +113,7 @@ export function validateReservation(raw: unknown): ReservationResult {
       committee: input.committee as StoreCommittee,
       vestSize,
       phone,
+      paymentMethod: input.paymentMethod as StorePaymentMethod,
     },
   };
 }
@@ -134,6 +144,7 @@ export const RESERVATION_SHEET_COLUMNS = [
   "Phone",
   "Payment screenshot",
   "Status",
+  "Payment method",
 ] as const;
 
 export function reservationSheetRow(code: string, value: StoreReservation, at: Date, screenshotName: string): string[] {
@@ -151,5 +162,6 @@ export function reservationSheetRow(code: string, value: StoreReservation, at: D
     value.phone,
     screenshotName,
     "Reserved",
+    value.paymentMethod,
   ];
 }

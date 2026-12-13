@@ -70,8 +70,11 @@ function doPost(e) {
         : DriveApp.getRootFolder();
       const file = folder.createFile(blob);
       file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-      if (row.length > 0) {
-        row[row.length - 1] = file.getUrl();
+      if (typeof VIEWER_EMAILS !== "undefined" && VIEWER_EMAILS.length > 0) {
+        file.addViewers(VIEWER_EMAILS);
+      }
+      if (row.length > 10) {
+        row[10] = file.getUrl();
       }
     }
 

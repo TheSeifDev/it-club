@@ -6,6 +6,7 @@ import {
   STORE_BUNDLE_PRICE_EGP,
   STORE_COMMITTEES,
   STORE_EDITIONS,
+  STORE_PAYMENT_METHODS,
   STORE_VEST_SIZES,
   STORE_INSTAPAY_NUMBER,
   STORE_WALLET_NUMBER,
@@ -13,6 +14,7 @@ import {
   type ReservationField,
   type StoreCommittee,
   type StoreEdition,
+  type StorePaymentMethod,
   type StoreVestSize,
 } from "@/lib/store/catalog";
 import { createIdempotencyKey, formatReserveErrorMessage } from "./store-reservation-helpers";
@@ -164,6 +166,7 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
   const [committee, setCommittee] = useState<StoreCommittee | null>(null);
   const [vestSize, setVestSize] = useState<StoreVestSize | null>(null);
   const [phone, setPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<StorePaymentMethod | null>(null);
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -178,9 +181,10 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
 
   const activeEdition = allowIdOnly ? edition : "full";
   const priceEgp = STORE_EDITIONS[activeEdition].priceEgp;
+  const selectedPayment = STORE_PAYMENT_METHODS.find((item) => item.value === paymentMethod) ?? null;
 
   // Validate on render to catch invalid state early
-  const payload = { edition: activeEdition, eligibility: null, name, academicId, committee, vestSize: activeEdition === "full" ? vestSize : null, phone };
+  const payload = { edition: activeEdition, eligibility: null, name, academicId, committee, vestSize: activeEdition === "full" ? vestSize : null, phone, paymentMethod };
   const check = validateReservation(payload);
   const shown: Errors = !tried ? {} : check.ok ? serverErrors : check.errors;
 
@@ -219,6 +223,7 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
       committee,
       vestSize: activeEdition === "full" ? vestSize : null,
       phone,
+      paymentMethod,
     };
     const currentCheck = validateReservation(currentPayload);
     if (!currentCheck.ok) {
@@ -299,6 +304,7 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
     ["Committee", committee ? committeeLabel(committee) : "—"],
     ["Phone", phone || "—"],
     ...(activeEdition === "full" ? ([["Vest size", vestSize ?? "—"]] as Array<[string, string]>) : []),
+    ["Payment to", selectedPayment ? `${selectedPayment.label} · ${selectedPayment.number}` : "—"],
   ];
 
   return (
@@ -428,17 +434,42 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
         <Step number="03" title="Payment" arabic="الدفع">
           <div className="rounded-[16px] bg-[var(--site-glass-soft)] p-[clamp(18px,2vw,28px)] shadow-[inset_0_0_0_1px_var(--site-glass-border)]">
             <p className="m-0 text-[.64rem] uppercase tracking-[.16em] text-[var(--site-sky-ink)]">Send EGP {priceEgp} using either option</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
-              <div className="rounded-[12px] bg-white/[.035] px-4 py-3">
-                <p className="m-0 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-mist)]">InstaPay</p>
-                <p className="mt-2 mb-0 text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums">{STORE_INSTAPAY_NUMBER}</p>
+            <fieldset className="mt-4 m-0 min-w-0 border-0 p-0" aria-describedby={shown.paymentMethod ? `${ids}-payment` : undefined}>
+              <legend className="sr-only">Payment number</legend>
+              <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1" role="radiogroup" aria-label="Payment method">
+                {STORE_PAYMENT_METHODS.map((method) => {
+                  const active = paymentMethod === method.value;
+                  return (
+                    <button
+                      key={method.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPaymentMethod(method.value)}
+                      className={`flex flex-col items-start gap-2 rounded-[12px] px-4 py-3 text-left transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-sky-ink)] motion-reduce:transition-none ${
+                        active
+                          ? "bg-[rgb(40_205_183_/_.14)] text-[var(--site-ink)] shadow-[inset_0_0_0_1px_rgb(82_232_209_/_.7)]"
+                          : "bg-white/[.035] text-[var(--site-copy)] shadow-[inset_0_0_0_1px_var(--site-glass-border)] hover:bg-white/[.07] hover:text-[var(--site-ink)]"
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="text-[.58rem] uppercase tracking-[.14em] text-[var(--site-sky-ink)]">{method.label}</span>
+                        {active ? <span className="rounded-full bg-[var(--site-sky)] px-2 py-0.5 text-[.54rem] font-semibold text-[var(--site-night)]">Selected</span> : null}
+                      </span>
+                      <span className="text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums text-[var(--site-ink)]" dir="ltr">
+                        {method.number}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <div className="rounded-[12px] bg-white/[.035] px-4 py-3">
-                <p className="m-0 text-[.58rem] uppercase tracking-[.14em] text-[var(--site-mist)]">Wallet</p>
-                <p className="mt-2 mb-0 text-[clamp(1.35rem,2.4vw,2rem)] font-normal leading-none tracking-[-.04em] tabular-nums">{STORE_WALLET_NUMBER}</p>
-              </div>
-            </div>
-            <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">Pay the full amount through InstaPay or your mobile wallet, then upload the screenshot below.</p>
+              <FieldError id={`${ids}-payment`} message={shown.paymentMethod} />
+            </fieldset>
+            <p className="mt-3 mb-0 text-[.74rem] leading-[1.7] text-[var(--site-copy)]">
+              {selectedPayment
+                ? `Send EGP ${priceEgp} via ${selectedPayment.label} to ${selectedPayment.number}, then upload the screenshot below.`
+                : "Choose InstaPay or Wallet above, transfer the full amount, then upload the screenshot below."}
+            </p>
             <div className="mt-6">
               <span className={label}>Payment screenshot</span>
               <label
@@ -503,7 +534,11 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
             ) : (
               <div>
                 <p className={label}>Your reservation</p>
-                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">Pay EGP {priceEgp} via InstaPay ({STORE_INSTAPAY_NUMBER}) or wallet ({STORE_WALLET_NUMBER}), upload the screenshot, then reserve.</p>
+                <p className="mt-3 mb-0 text-[.76rem] leading-[1.75] text-[var(--site-copy)]">
+                  {selectedPayment
+                    ? `Pay EGP ${priceEgp} to ${selectedPayment.number} (${selectedPayment.label}), upload the screenshot, then reserve.`
+                    : `Pay EGP ${priceEgp} via InstaPay (${STORE_INSTAPAY_NUMBER}) or wallet (${STORE_WALLET_NUMBER}), upload the screenshot, then reserve.`}
+                </p>
                 <button
                   className="group/order relative mt-6 inline-flex min-h-[56px] w-full items-center justify-between gap-4 overflow-hidden rounded-full bg-[var(--site-sky)] px-6 text-[.78rem] font-semibold text-[var(--site-night)] transition hover:bg-[var(--site-sky-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-sky-ink)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
                   disabled={status === "sending"}
@@ -518,7 +553,9 @@ export default function StoreReservation({ allowIdOnly = false }: { allowIdOnly?
                   </p>
                 ) : null}
                 <p className="mt-4 mb-0 font-[family-name:var(--font-alexandria)] text-[.7rem] leading-[1.8] text-[var(--site-mist)]" dir="rtl" lang="ar">
-                  الحجز لشخص واحد. ادفع {priceEgp} جنيه عن طريق إنستاباي ({STORE_INSTAPAY_NUMBER}) أو المحفظة ({STORE_WALLET_NUMBER}) وارفع سكرين الدفع هنا.
+                  {selectedPayment
+                    ? `الحجز لشخص واحد. ادفع ${priceEgp} جنيه على ${selectedPayment.number} (${selectedPayment.label}) وارفع سكرين الدفع هنا.`
+                    : `الحجز لشخص واحد. اختر إنستاباي أو المحفظة، ادفع ${priceEgp} جنيه وارفع سكرين الدفع هنا.`}
                 </p>
               </div>
             )}

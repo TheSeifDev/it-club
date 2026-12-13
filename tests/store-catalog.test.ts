@@ -20,6 +20,7 @@ const full = {
   committee: "IT",
   vestSize: "L",
   phone: "01221369648",
+  paymentMethod: "INSTA",
 };
 
 describe("IT Club store reservation", () => {
@@ -76,6 +77,7 @@ describe("IT Club store reservation", () => {
     assert.equal(row[6], "'20241234");
     assert.equal(row[7], "Information Technology");
     assert.equal(row[10], "payment.png");
+    assert.equal(row[12], "INSTA");
   });
 
   it("supports the hidden 50 EGP ID + lanyard edition unlocked by query link", () => {
@@ -90,6 +92,7 @@ describe("IT Club store reservation", () => {
       academicId: "20241234",
       committee: "IT",
       phone: "01221369648",
+      paymentMethod: "محفظه",
     });
     assert.ok(idOnly.ok);
     assert.equal(idOnly.value.vestSize, null);
@@ -99,5 +102,6 @@ describe("IT Club store reservation", () => {
     assert.equal(row[2], "ID + lanyard");
     assert.equal(row[4], "50");
     assert.equal(row[8], "");
+    assert.equal(row[12], "محفظه");
   });
 });

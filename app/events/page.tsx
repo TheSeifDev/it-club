@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ContentEntry } from "@/lib/site-content/types";
@@ -7,6 +6,7 @@ import { eventDisplayDate, formatEventDate, publicEventPresentation, publicEvent
 import { EventCountdown } from "@/src/components/site/events/EventCountdown";
 import { EventRegistration, EventStatusBadge } from "@/src/components/site/events/EventActions";
 import { ChapterRow, Chars, kit, KLine, KTile, Marquee, MaskLines, Meta, Pill, ScrollCue } from "@/src/components/site/editorial/kit";
+import { EventsHeroPhotoTile } from "@/src/components/site/editorial/EventsHeroPhotoTile";
 import { MemoriesTable } from "@/src/components/site/editorial/Prints";
 import { SiteFrame } from "@/src/components/site/SiteUI";
 
@@ -84,7 +84,6 @@ export default async function EventsPage() {
   const content = await readPublicSiteContent();
   const { upcoming, archive, undated } = publicEventTimeline(content.events);
   const year = String(new Date().getFullYear());
-  const heroPhoto = MEMORIES[0];
 
   return (
     <SiteFrame>
@@ -98,7 +97,7 @@ export default async function EventsPage() {
           </div>
           <div>
             <h1 id="events-title" aria-label="Events, together." data-k-title className="m-0 text-[clamp(4rem,15.6vw,18rem)] font-normal leading-[.84] tracking-[-.085em]">
-              <KLine side="l"><Chars text="Events" />{heroPhoto ? <KTile className="w-[1.5em] bg-[#101417]"><Image src={heroPhoto.src} alt="" fill sizes="30vw" className="object-cover" unoptimized={heroPhoto.src.startsWith("/manus-storage")} priority /></KTile> : null}</KLine>
+              <KLine side="l"><Chars text="Events" />{MEMORIES.length ? <KTile className="w-[1.5em] bg-[#101417]"><EventsHeroPhotoTile memories={MEMORIES} /></KTile> : null}</KLine>
               <KLine side="r" className="text-right"><span className="text-[var(--site-sky-ink)]"><Chars text="together" /></span><Chars text="." /></KLine>
             </h1>
             <div className="mt-[clamp(22px,3vw,44px)] flex items-end justify-between gap-8 max-[700px]:flex-col max-[700px]:items-start max-[700px]:gap-5">

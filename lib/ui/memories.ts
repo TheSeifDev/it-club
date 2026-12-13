@@ -22,11 +22,11 @@ export const MEMORIES: Memory[] = [
     height: 682,
   },
   {
-    src: "/memories/memory-02.webp",
-    alt: "Large IT Club group gathered outdoors at night on the campus lawn",
-    caption: "All of us on the lawn",
+    src: "/memories/memory-06.webp",
+    alt: "IT Club members and attendees on stage in front of the FORSA event screen",
+    caption: "FORSA · Ideas Meet Opportunities",
     width: 1024,
-    height: 576,
+    height: 682,
   },
   {
     src: "/memories/memory-03.webp",
@@ -50,10 +50,10 @@ export const MEMORIES: Memory[] = [
     height: 768,
   },
   {
-    src: "/memories/memory-06.webp",
-    alt: "IT Club members and attendees on stage in front of the FORSA event screen",
-    caption: "FORSA · Ideas Meet Opportunities",
+    src: "/memories/memory-02.webp",
+    alt: "Large IT Club group gathered outdoors at night on the campus lawn",
+    caption: "All of us on the lawn",
     width: 1024,
-    height: 682,
+    height: 576,
   },
 ];

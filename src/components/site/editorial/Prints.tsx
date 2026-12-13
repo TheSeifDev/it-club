@@ -7,12 +7,12 @@ type Slot = { x: number; y: number; r: number; w: string };
 
 /** Hand-placed table layout (desktop): percent positions + rotation. */
 const SLOTS: Slot[] = [
-  { x: 4, y: 8, r: -7, w: "clamp(250px,27vw,420px)" },
-  { x: 37, y: 2, r: 4, w: "clamp(230px,24vw,380px)" },
-  { x: 66, y: 12, r: -3, w: "clamp(220px,23vw,360px)" },
-  { x: 16, y: 50, r: 5, w: "clamp(210px,21vw,330px)" },
-  { x: 47, y: 46, r: -5, w: "clamp(240px,25vw,390px)" },
-  { x: 74, y: 52, r: 8, w: "clamp(200px,20vw,310px)" },
+  { x: 4, y: 10, r: -7, w: "clamp(240px,25vw,390px)" },
+  { x: 34, y: 1, r: 2, w: "clamp(290px,31vw,480px)" },
+  { x: 67, y: 13, r: -3, w: "clamp(220px,23vw,360px)" },
+  { x: 16, y: 52, r: 5, w: "clamp(210px,21vw,330px)" },
+  { x: 47, y: 48, r: -5, w: "clamp(235px,24vw,380px)" },
+  { x: 74, y: 53, r: 8, w: "clamp(200px,20vw,310px)" },
 ];
 
 const DEVELOPING = [
@@ -31,12 +31,15 @@ export function PrintPhoto({ memory, index, slot }: { memory?: Memory; index: nu
   const developing = DEVELOPING[index % DEVELOPING.length];
   const number = String(index + 1).padStart(2, "0");
   const style = { "--x": `${slot.x}%`, "--y": `${slot.y}%`, "--w": slot.w, transform: `rotate(${slot.r}deg)` } as CSSProperties;
+  const isFeatured = index === 1;
   return (
     <figure
       data-print
       data-rotate={slot.r}
       style={style}
-      className="relative m-0 w-full select-none bg-[#efebe2] p-[clamp(8px,.8vw,12px)] pb-[clamp(46px,4.4vw,64px)] text-[#16191b] shadow-[0_18px_40px_rgb(0_0_0_/_.45)] will-change-transform min-[900px]:absolute min-[900px]:top-[var(--y)] min-[900px]:left-[var(--x)] min-[900px]:w-[var(--w)] group-data-[print-ready=true]/table:cursor-grab group-data-[print-ready=true]/table:active:cursor-grabbing"
+      className={`relative m-0 w-full select-none bg-[#efebe2] p-[clamp(8px,.8vw,12px)] pb-[clamp(46px,4.4vw,64px)] text-[#16191b] will-change-transform min-[900px]:absolute min-[900px]:top-[var(--y)] min-[900px]:left-[var(--x)] min-[900px]:w-[var(--w)] group-data-[print-ready=true]/table:cursor-grab group-data-[print-ready=true]/table:active:cursor-grabbing ${
+        isFeatured ? "z-[5] shadow-[0_26px_64px_rgb(0_0_0_/_.62)] max-[899px]:col-span-2" : "z-[1] shadow-[0_18px_40px_rgb(0_0_0_/_.45)]"
+      }`}
     >
       <Tape side={index % 3 === 0 ? "c" : index % 3 === 1 ? "l" : "r"} />
       <div className="relative aspect-[4/3] overflow-hidden bg-[#101417]">
